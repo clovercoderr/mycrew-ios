@@ -1,0 +1,58 @@
+name: Newest Kiro Crew
+
+# Does MyCrew still fit the newest release? Only reads its files; nothing of it is run.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiro-crew
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Compare with Contract.swift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # opens the issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same version Kiro Crew ships. The recorded sums differ with another one.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Get the newest release
+        run: |
+          gh release download --repo kirodotdev/KiroCrew --pattern 'kirocrew-*-py3-none-any.whl' --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP"/kirocrew-*.whl -d "$RUNNER_TEMP/release"
+      - name: Compare
+        run: |
+          result=0
+          tools/run.sh contract "$RUNNER_TEMP/release/kiro_crew" > "$RUNNER_TEMP/result.txt" || result=$?
+          cat "$RUNNER_TEMP/result.txt"
+          [ $result = 0 ] && exit
+          # Without a MISSING line the check itself is broken: that is a red run, not an issue.
+          grep -q '^MISSING' "$RUNNER_TEMP/result.txt"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label kiro-crew-update --state open --limit 1 --json number --jq '.[].number')
+          if [ -n "$open" ]; then echo "Issue #$open is still open."; exit; fi
+          {
+            echo 'The newest release of Kiro Crew no longer has something that MyCrew needs.'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/result.txt"
+            echo '```'
+            echo
+            echo 'What to do: PROTOCOL.md, "After a Kiro Crew update".'
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --label kiro-crew-update \
+            --title 'MyCrew does not fit the newest Kiro Crew' --body-file "$RUNNER_TEMP/issue.md"

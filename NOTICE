@@ -1,0 +1,35 @@
+MyCrew
+Copyright 2026 MyCrew contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+MyCrew is unofficial. It is not made or supported by Amazon or Kiro.
+"Kiro" and "Kiro Crew" are names of their owners and are used here only to say
+what the app works with. The Apache License gives no right to their trademarks.
+
+This product includes artwork, colours and names from Kiro Crew
+(https://github.com/kirodotdev/KiroCrew), Apache License 2.0:
+
+    KiroCrew
+    Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+    This product includes software developed at
+    Amazon.com, Inc. (https://www.amazon.com/).
+
+Files taken from it, all of them changed by the MyCrew contributors:
+
+- MyCrew/Assets.xcassets/CrewArt/ghost-mark.imageset, pose-1 to pose-8.imageset
+  and crew-members.imageset: a fixed size was added, and outlines were split
+  into two paths, because iOS does not know paint-order.
+- MyCrew/Assets.xcassets/CrewArt/Faces: the parts of the ghost faces and the
+  poses, cut into single pictures by tools/ghosts.mjs.
+- MyCrew/Resources/themes.json: the colours of its themes, converted from CSS to
+  JSON. Some colours were made darker or lighter so that text is easy to read.
+- MyCrew/Views/CrewArt.swift: the order in which a name becomes a face, and the
+  movements of the ghosts, written again in Swift.
+
+The app icon and the logo in the app (AppIcon.appiconset, Logo.imageset) are
+MyCrew's own drawing, inspired by the Kiro Crew ghosts. They are not the
+official icon.
+
+Other parts: see THIRD-PARTY.md.

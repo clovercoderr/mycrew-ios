@@ -1,0 +1,572 @@
+import XCTest
+
+/// The way a person goes, on whatever device the tests run. Needs `tools/run.sh fake`.
+@MainActor
+final class MainPathTests: XCTestCase {
+    private let app = XCUIApplication()
+    private let world = "demo-ui-" + UUID().uuidString.prefix(8).lowercased()
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
+        XCUIDevice.shared.appearance = .light
+    }
+
+    // MARK: Helpers
+
+    private func link(_ token: String? = nil, host: String = "127.0.0.1") -> String { "http://\(host):5610/?token=\(token ?? world)" }
+
+    private func launch(codes: [String] = [], reset: Bool = true, language: String = "en", extra: [String] = []) {
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"] + extra
+        app.launchEnvironment = ["MYCREW_RESET": reset ? "1" : "0", "MYCREW_CODES": codes.joined(separator: " ")]
+        app.launch()
+    }
+
+    private func connect() {
+        launch(codes: [link()])
+        tap(app.buttons["Scan QR code"])
+        XCTAssertTrue(text("Update the recipe page").waitForExistence(timeout: 30))
+    }
+
+    @discardableResult
+    private func control(_ action: String) async throws -> [String: Any] {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "http://127.0.0.1:5610/__test/\(world)/\(action)")))
+        request.httpMethod = "POST"
+        return try JSONSerialization.jsonObject(with: await URLSession.shared.data(for: request).0) as? [String: Any] ?? [:]
+    }
+
+    /// Any element whose label contains the words: rows and cards read as one piece.
+    private func text(_ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    private func see(_ part: String, timeout: TimeInterval = 30, line: UInt = #line) {
+        XCTAssertTrue(text(part).waitForExistence(timeout: timeout), "missing: \(part)", line: line)
+    }
+
+    private func tap(_ query: XCUIElement, line: UInt = #line) {
+        let element = query.firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "missing: \(element)", line: line)
+        // After typing by a test the simulator's keyboard leaves and comes back; a tap must not hit where the button just was.
+        var last = CGRect.null
+        for _ in 0..<20 where element.frame != last {
+            last = element.frame
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        element.tap()
+    }
+
+    private func type(_ words: String) {
+        let field = app.descendants(matching: .any)["composer"].firstMatch
+        tap(field)
+        field.typeText(words)
+    }
+
+    /// Says something once the turn before is over.
+    private func say(_ words: String) {
+        XCTAssertTrue(app.buttons["Stop reply"].waitForNonExistence(timeout: 30))
+        type(words)
+        tap(app.buttons["Send"])
+    }
+
+    private func shot(_ name: String) {
+        // Cards and pages fade in.
+        Thread.sleep(forTimeInterval: 1)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = (isPad ? "ipad-" : "iphone-") + name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The lists are in a drawer on iPhone and beside the chat on iPad.
+    private func openLists() { if !isPad { tap(app.buttons["Show sessions and bots"]) } }
+
+    /// On iPad the keyboard lies over the lower end of the rail.
+    private func hideKeyboard() {
+        let key = app.keyboards.buttons["Hide keyboard"].firstMatch
+        guard isPad, key.waitForExistence(timeout: 3) else { return }
+        key.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 30))
+    }
+
+    private func newSession(_ words: String) {
+        type(words)
+        tap(app.buttons["Send"])
+    }
+
+    // MARK: The main path
+
+    func testMainPath() async throws {
+        launch(codes: [link()])
+        XCTAssertTrue(app.buttons["Scan QR code"].waitForExistence(timeout: 30))
+        shot("connect")
+        tap(app.buttons["Scan QR code"])
+        see("Update the recipe page")
+        see("Sort the photos")
+        shot("sessions")
+
+        tap(app.buttons["New session"].firstMatch)
+        see("Where should we start?")
+        shot("new-session")
+        newSession("use tools please")
+        see("tests pass", timeout: 40)
+        tap(app.buttons["Worked through 3 steps"])
+        tap(app.buttons["Done: cat index.html"])
+        see("<h1>Recipes</h1>")
+        tap(app.buttons["recipes.css, 1 line removed, 2 added"])
+        see("Added:   border-radius: 16px;")
+        shot("chat-reply")
+
+        tap(app.buttons.matching(NSPredicate(format: "label == 'Quote message'")).allElementsBoundByIndex.last ?? app.buttons["Quote message"])
+        see("Quoting Kiro Crew")
+        shot("chat-quote")
+        say("and one more thing")
+        see("You said:")
+        shot("chat-quote-sent")
+
+        say("please allow")
+        see("Waiting for approval")
+        see("npm install --save-dev prettier")
+        XCTAssertFalse(app.descendants(matching: .any)["composer"].firstMatch.exists, "the card takes the place of the text field")
+        shot("chat-approval")
+        tap(app.buttons["Allow once"])
+        see("The formatter is installed.")
+
+        say("please allow")
+        tap(app.buttons["Reject"])
+        see("I left everything as it was.")
+
+        say("a question")
+        see("1 of 2")
+        shot("chat-question")
+        XCTAssertTrue(app.buttons["Stop reply"].isHittable, "the text field stays above the keyboard")
+        XCTAssertLessThan(app.buttons["Stop reply"].frame.maxY, app.keyboards.firstMatch.frame.minY)
+        tap(app.buttons["Green, Fresh"])
+        tap(app.buttons["Next"])
+        tap(app.buttons["Header"])
+        tap(app.buttons["Submit"])
+        see("You chose:")
+
+        say("options")
+        tap(app.buttons["Yes, continue"])
+        see("You said: Yes, continue")
+
+        say("slow")
+        see("This is a long answer")
+        shot("chat-running")
+        tap(app.buttons["Stop reply"])
+        XCTAssertTrue(app.buttons["Stop reply"].waitForNonExistence(timeout: 30))
+        let state = try await control("state")
+        XCTAssertEqual(state["sends"] as? Int, 8, "nothing was sent twice")
+    }
+
+    // MARK: What replies hold
+
+    func testFormattedReply() async throws {
+        connect()
+        tap(app.buttons["New session"])
+        newSession("markdown please")
+        XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 40))
+        for raw in ["|---", "**", "~~", "[OPTIONS", "keep-visible", "<mcwidget", "- [x]", "```"] { XCTAssertFalse(text(raw).exists, "raw: \(raw)") }
+        see("A lone # or | or * stays as it is, 3 * 4 = 12 and a | b too.")
+        see("Recipe calendar")
+        see("Open on your Mac")
+        shot("format-end")
+        let chat = app.scrollViews.containing(.any, identifier: "reply").firstMatch
+        chat.swipeDown(velocity: .fast)
+        if !isPad { chat.swipeDown(velocity: .fast) }
+        see("What I changed")
+        XCTAssertTrue(app.descendants(matching: .any)["table"].firstMatch.exists)
+        shot("format")
+        XCUIDevice.shared.appearance = .dark
+        shot("format-dark")
+        XCUIDevice.shared.appearance = .light
+        tap(app.buttons["Go to the end"])
+        tap(app.buttons["Change the *table*"])
+        see("You said: Change the")
+        XCTAssertFalse(app.buttons["Looks good"].exists, "answered")
+    }
+
+    func testPictureInAReply() async throws {
+        connect()
+        tap(app.buttons["New session"])
+        newSession("pictures please")
+        see("Both use the same colours.")
+        let light = app.buttons["MyRecipes on iPhone, light and dark"].firstMatch, dark = app.buttons["dark.png"].firstMatch
+        XCTAssertTrue(light.waitForExistence(timeout: 30))
+        XCTAssertLessThan(light.frame.minY, text("And in the evening").frame.minY, "the picture stands where the reply puts it")
+        XCTAssertGreaterThan(dark.frame.minY, text("And in the evening").frame.minY)
+        shot("pictures")
+        tap(light)
+        XCTAssertTrue(app.images["whole picture"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Share"].exists)
+        see("light.png")
+        let before = app.images["whole picture"].frame.width
+        app.images["whole picture"].pinch(withScale: 2.5, velocity: 2)
+        XCTAssertGreaterThan(app.images["whole picture"].frame.width, before * 1.1)
+        shot("picture-open")
+        tap(app.buttons["Close"])
+        XCTAssertTrue(app.images["whole picture"].waitForNonExistence(timeout: 30))
+    }
+
+    func testFilesInAReply() async throws {
+        connect()
+        tap(app.buttons["New session"])
+        newSession("paths please")
+        see("Run npm test")
+        XCTAssertTrue(app.buttons["Stop reply"].waitForNonExistence(timeout: 30))
+        shot("paths")
+        func open(_ path: String) { tap(app.links[path].firstMatch.exists ? app.links[path] : text(path)) }
+
+        open("/Users/alex/site/plan.md")
+        see("Plan for the recipe page")
+        XCTAssertTrue(app.descendants(matching: .any)["table"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Share"].exists)
+        shot("file-md")
+        tap(app.buttons["Close"])
+
+        open("/Users/alex/site/Recipe.swift:4")
+        let code = app.textViews["file text"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 30))
+        XCTAssertTrue((code.value as? String ?? "").contains("struct Recipe"))
+        shot("file-code")
+        tap(app.buttons["Close"])
+
+        open("/Users/alex/site/recipes.pdf")
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 30))
+        shot("file-pdf")
+        tap(app.buttons["Close"])
+
+        open("/Users/alex/site/backup.zip")
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 30))
+        shot("file-zip")
+        tap(app.buttons["Close"])
+
+        open("/Users/alex/site/notes")
+        see("This is a folder. Open it on your Mac.")
+        tap(app.buttons["Close"])
+
+        open("/Users/alex/site/gone.md")
+        see("This file no longer exists, or your Mac keeps it private.")
+        shot("file-missing")
+        tap(app.buttons["Close"])
+        see("These files belong to it")
+    }
+
+    func testBotsSettingsAndSignOut() async throws {
+        connect()
+        tap(app.buttons["Bots"])
+        see("Tom")
+        shot("bots")
+        tap(text("Lena"))
+        say("hello Lena")
+        see("You said: hello Lena")
+        shot("bot-chat")
+        hideKeyboard()
+        openLists()
+        tap(app.buttons["Settings"])
+        see("Connected")
+        see("127.0.0.1")
+        XCTAssertFalse(text("Your own domain").exists, "no domain sign-in here")
+        shot("settings")
+
+        // The next start: signed in, content at once.
+        launch(reset: false)
+        see("Update the recipe page")
+        tap(app.buttons["Settings"])
+        tap(app.buttons["Sign out"])
+        see("Your sessions stay on your Mac.")
+        tap(app.sheets.buttons["Sign out"].exists ? app.sheets.buttons["Sign out"] : app.popovers.buttons["Sign out"])
+        XCTAssertTrue(app.buttons["Scan QR code"].waitForExistence(timeout: 30))
+        let state = try await control("state")
+        XCTAssertEqual(state["devices"] as? Int, 0)
+        launch(reset: false)
+        XCTAssertTrue(app.buttons["Scan QR code"].waitForExistence(timeout: 30))
+    }
+
+    func testThemes() async throws {
+        connect()
+        tap(app.buttons["Settings"])
+        tap(text("Same as Kiro Crew"))
+        see("Follows the theme on your Mac.")
+        XCTAssertTrue(app.buttons["Dracula"].isSelected)
+        tap(app.buttons["Dark"])
+        see("Off, because you picked a theme here.")
+        shot("themes")
+        tap(app.buttons["Solarized"])
+        XCTAssertTrue(app.buttons["Solarized"].isSelected)
+        shot("themes-solarized")
+        tap(app.buttons["Scheduled"])
+        see("Light from")
+        // The Mac's own theme was never touched, and following it again brings it back.
+        try await control("set-theme?color=nord&mode=light")
+        tap(app.buttons["Back"])
+        see("Solarized")
+        launch(reset: false)
+        see("Update the recipe page")
+        tap(app.buttons["Settings"])
+        see("Solarized")
+        tap(text("Solarized"))
+        app.switches.firstMatch.switches.firstMatch.tap()
+        see("Follows the theme on your Mac.")
+        XCTAssertTrue(app.buttons["Nord"].isSelected)
+    }
+
+    /// The four ghosts, in light and dark, for a session and for a bot.
+    func testThinkingGhosts() async throws {
+        for look in [XCUIDevice.Appearance.light, .dark] {
+            XCUIDevice.shared.appearance = look
+            connect()
+            tap(text("Update the recipe page"))
+            say("think about it")
+            see("Thinking")
+            shot(look == .dark ? "dark-thinking" : "thinking")
+            see("I thought about it.")
+        }
+        openLists()
+        tap(app.buttons["Bots"])
+        shot("dark-bots")
+        tap(text("Tom"))
+        say("think about it")
+        see("Thinking")
+        shot("dark-bot-thinking")
+    }
+
+    /// Pictures of the Mac's 21 themes, light and dark, and of the one somebody made.
+    func testEveryTheme() async throws {
+        connect()
+        tap(text("Update the recipe page"))
+        say("please allow")
+        see("Waiting for approval")
+        let themes = """
+            emerald monokai solarized amber dracula nord rosepine catppuccin tokyonight gruvbox ice \
+            amoled kiro intellij highcontrast everforest amoled-midnight amoled-grey-calm nu-disco amethyst-oled colorblind beach
+            """.split(separator: " ")
+        for theme in themes {
+            for mode in ["light", "dark"] {
+                try await control("set-theme?color=\(theme)&mode=\(mode)")
+                try await control("drop")
+                try await Task.sleep(for: .seconds(2))
+                shot("theme-\(theme)-\(mode)")
+            }
+        }
+    }
+
+    /// Colours made on this device: they show at once, stay after a new start and can be deleted.
+    func testMakeOwnColours() async throws {
+        connect()
+        tap(app.buttons["Settings"])
+        tap(text("Same as Kiro Crew"))
+        let make = app.buttons["Make your own colours"]
+        XCTAssertTrue(make.waitForExistence(timeout: 30))
+        for _ in 0..<8 where !make.isHittable { app.swipeUp() }
+        shot("themes-more")
+        tap(make)
+        see("Behind everything")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "it needs a name")
+        tap(app.textFields["Theme name"])
+        app.textFields["Theme name"].typeText("My garden")
+        shot("theme-editor")
+        tap(app.buttons["Save"])
+        let tile = app.buttons["My garden"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 30))
+        for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
+        XCTAssertTrue(tile.isSelected)
+        shot("themes-own")
+        tile.press(forDuration: 1.2)
+        tap(app.buttons["Delete"])
+        see("Delete this theme?")
+        app.buttons.matching(identifier: "Delete").allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 30))
+    }
+
+    /// A selected part of a message goes into the draft.
+    func testQuoteSelectedText() async throws {
+        connect()
+        tap(text("Update the recipe page"))
+        see("I made the text larger")
+        // On iPad the list beside the chat has the same words.
+        func inReply(_ words: String) -> XCUIElement {
+            app.descendants(matching: .any)["reply"].firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        }
+        inReply("I made the text larger").press(forDuration: 1.2)
+        let quote = app.menuItems["Quote"].firstMatch
+        XCTAssertTrue(quote.waitForExistence(timeout: 30))
+        shot("chat-quote-select")
+        quote.tap()
+        let field = app.descendants(matching: .any)["composer"].firstMatch
+        let isQuoted = NSPredicate(format: "value BEGINSWITH '> '")
+        await fulfillment(of: [expectation(for: isQuoted, evaluatedWith: field)], timeout: 30)
+        shot("chat-quote-text")
+        tap(app.buttons["Send"])
+        see("You said: >")
+
+        // A cell of a table is text like any other.
+        launch(reset: false)
+        tap(app.buttons["New session"])
+        newSession("markdown please")
+        XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 40))
+        // By position: on iPad XCUITest finds no point of its own to press in a cell.
+        let cell = inReply("Potatoes")
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+        XCTAssertTrue(quote.waitForExistence(timeout: 30))
+        quote.tap()
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value BEGINSWITH '> Potatoes'"), evaluatedWith: field)], timeout: 30)
+    }
+
+    /// Over scrolled content iOS once took the taps meant for the buttons on top.
+    func testTopButtonsOverScrolledContent() async throws {
+        connect()
+        tap(text("Plan the garden"))
+        XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.waitForExistence(timeout: 30))
+        try await Task.sleep(for: .seconds(3))
+        shot("top-chat")
+        if !isPad {
+            for _ in 1...3 {
+                app.buttons["Show sessions and bots"].firstMatch.tap()
+                XCTAssertTrue(app.buttons["Bots"].waitForExistence(timeout: 10), "the lists open")
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+                XCTAssertTrue(app.buttons["Bots"].waitForNonExistence(timeout: 10))
+            }
+            openLists()
+        }
+        app.buttons["Settings"].firstMatch.tap()
+        tap(text("Same as Kiro Crew"))
+        XCTAssertTrue(app.buttons["Dracula"].waitForExistence(timeout: 30))
+        app.swipeUp()
+        app.swipeUp()
+        shot("top-themes")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Dracula"].waitForNonExistence(timeout: 10), "Back works while the themes are scrolled")
+    }
+
+    func testDrawerAndDark() async throws {
+        XCUIDevice.shared.appearance = .dark
+        connect()
+        shot("dark-sessions")
+        tap(text("Update the recipe page"))
+        see("Dark mode")
+        shot("dark-chat")
+        try XCTSkipIf(isPad, "no drawer here")
+        XCTAssertTrue(app.buttons["Bots"].waitForNonExistence(timeout: 30), "the drawer is closed")
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        XCTAssertTrue(app.buttons["Bots"].waitForExistence(timeout: 30), "a swipe from the edge opens it")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Bots"].waitForNonExistence(timeout: 30), "a tap beside it closes it")
+        type("please allow")
+        tap(app.buttons["Send"])
+        see("Waiting for approval")
+        shot("dark-approval")
+    }
+
+    // MARK: Ways in
+
+    func testOwnDomainAndItsExpiry() async throws {
+        launch(codes: [link(host: "localhost")])
+        tap(app.buttons["Scan QR code"])
+        see("Sign in to your domain")
+        shot("domain-sign-in")
+        tap(app.buttons["Sign in"])
+        tap(app.webViews.links["Use a wrong account"])
+        see("No access")
+        shot("domain-no-access")
+        tap(app.buttons["Sign in again"])
+        XCTAssertTrue(app.webViews.links["Let me in"].waitForExistence(timeout: 30))
+        shot("domain-page")
+        tap(app.webViews.links["Let me in"])
+        see("Update the recipe page")
+
+        tap(text("Update the recipe page"))
+        type("my draft")
+        let before = try await control("state")["refresh"] as? Int
+        try await control("expire-door")
+        see("Your chat and draft stay here")
+        see("Your sign-in to localhost has ended")
+        XCTAssertFalse(app.buttons["Send"].isEnabled)
+        XCTAssertFalse(text("Mac not reachable").exists)
+        shot("domain-expired")
+        let after = try await control("state")["refresh"] as? Int
+        XCTAssertEqual(before, after, "the Kiro Crew sign-in is not touched")
+
+        tap(app.buttons["Sign in"])
+        tap(app.webViews.links["Let me in"])
+        XCTAssertTrue(text("Your chat and draft stay here").waitForNonExistence(timeout: 30))
+        XCTAssertEqual(app.descendants(matching: .any)["composer"].firstMatch.value as? String, "my draft")
+        XCTAssertTrue(app.buttons["Send"].isEnabled)
+        let state = try await control("state")
+        XCTAssertFalse((state["user_messages"] as? [String] ?? []).contains("my draft"), "nothing is sent by itself")
+    }
+
+    func testExpiredCodePasteAndSecondCode() async throws {
+        launch(codes: [link("expired-1"), "https://example.com/other"])
+        tap(app.buttons["Scan QR code"])
+        see("The code has expired")
+        shot("code-expired")
+        tap(app.buttons["Scan new code"])
+        // The second code is not one of Kiro Crew's; the camera stays open.
+        see("This device has no camera")
+        UIPasteboard.general.string = "no link at all"
+        tap(app.buttons["Close"])
+        tap(app.descendants(matching: .any)["paste-link"].firstMatch)
+        see("No link found")
+        tap(app.buttons["OK"])
+        UIPasteboard.general.string = link()
+        tap(app.descendants(matching: .any)["paste-link"].firstMatch)
+        see("Update the recipe page")
+    }
+
+    func testKiroCrewSignInRunsOut() async throws {
+        launch(codes: [link(), link()])
+        tap(app.buttons["Scan QR code"])
+        tap(text("Update the recipe page"))
+        type("still here")
+        try await control("revoke")
+        see("Your Kiro Crew sign-in has ended")
+        shot("sign-in-again")
+        tap(app.buttons["Scan code"])
+        tap(app.buttons["Scan QR code"])
+        XCTAssertTrue(text("Your Kiro Crew sign-in has ended").waitForNonExistence(timeout: 30))
+        XCTAssertEqual(app.descendants(matching: .any)["composer"].firstMatch.value as? String, "still here")
+    }
+
+    // MARK: Trouble
+
+    func testMacNotReachableAndBack() async throws {
+        connect()
+        try await control("down?seconds=12")
+        see("Mac not reachable")
+        see("Update the recipe page")
+        shot("offline")
+        XCTAssertTrue(text("Mac not reachable").waitForNonExistence(timeout: 40))
+    }
+
+    func testUpdateNotice() async throws {
+        connect()
+        try await control("incompatible")
+        launch(reset: false)
+        see("MyCrew needs an update")
+        see("Update the recipe page")
+        shot("needs-update")
+    }
+
+    func testGermanWithLargeTextInTheDark() async throws {
+        XCUIDevice.shared.appearance = .dark
+        launch(codes: [link()], language: "de", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        XCTAssertTrue(app.buttons["QR-Code scannen"].waitForExistence(timeout: 30))
+        shot("german-connect")
+        tap(app.buttons["QR-Code scannen"])
+        see("Update the recipe page")
+        see("Fehlgeschlagen")
+        shot("german-sessions")
+        tap(text("Update the recipe page"))
+        type("please allow")
+        tap(app.buttons["Senden"])
+        see("Wartet auf Freigabe")
+        XCTAssertTrue(app.buttons["Einmal erlauben"].isHittable)
+        XCTAssertTrue(app.buttons["Ablehnen"].isHittable)
+        shot("german-approval")
+    }
+}

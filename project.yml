@@ -1,0 +1,89 @@
+name: MyCrew
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  knownRegions: [en, de, Base]
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  # Everything that knows how a Kiro Crew server talks. Nothing else may.
+  CrewKit:
+    type: framework
+    platform: iOS
+    sources: [CrewKit]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).crewkit
+        APPLICATION_EXTENSION_API_ONLY: YES
+  MyCrew:
+    type: application
+    platform: iOS
+    sources: [MyCrew]
+    dependencies: [{target: CrewKit}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        PRODUCT_NAME: MyCrew
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {UIColorName: Launch}
+        UIAppFonts: [SpaceGrotesk.ttf, JetBrainsMono-Regular.ttf, JetBrainsMono-Medium.ttf]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: MyCrew uses the camera to scan the QR code and attach photos.
+        NSMicrophoneUsageDescription: MyCrew uses the microphone so you can dictate messages.
+        NSSpeechRecognitionUsageDescription: MyCrew turns your dictation into text. If this device can't do that itself, Apple gets the recording for it.
+        # Plain http to this device only (the simulator's own Mac). Every other host needs https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: false
+          NSExceptionDomains:
+            127.0.0.1: {NSExceptionAllowsInsecureHTTPLoads: true}
+            localhost: {NSExceptionAllowsInsecureHTTPLoads: true}
+  CrewKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [CrewKitTests]
+    dependencies: [{target: MyCrew}, {target: CrewKit}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+  MyCrewUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MyCrewUITests]
+    dependencies: [{target: MyCrew}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+schemes:
+  MyCrew:
+    build:
+      targets: {MyCrew: all, CrewKit: all, CrewKitTests: [test], MyCrewUITests: [test]}
+    test:
+      targets: [CrewKitTests, MyCrewUITests]
+    archive:
+      config: Release

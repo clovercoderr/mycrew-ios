@@ -1,0 +1,49 @@
+name: AI review
+
+# PR-Agent reads a pull request and comments on it. It is off until the secret AI_REVIEW_KEY exists.
+# The variable AI_REVIEW_MODEL can name another model or provider, for example "gemini/gemini-3.8-flash".
+# Pull requests from forks never get here, and "pull_request" would give them no secrets either.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: PR-Agent
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.sender.type != 'Bot' && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # comments
+      pull-requests: write # comments on lines
+    steps:
+      - name: Is there a key?
+        id: key
+        env:
+          KEY: ${{ secrets.AI_REVIEW_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo set=true >> "$GITHUB_OUTPUT"; else echo "No AI_REVIEW_KEY, so no AI review."; fi
+      - name: Review
+        if: steps.key.outputs.set == 'true'
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd # 0.51.0-github_action
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          config.model: ${{ vars.AI_REVIEW_MODEL || 'anthropic/claude-opus-5-5' }}
+          config.fallback_models: "[]"
+          # The same key under each provider's name. Only the provider of the model is asked.
+          ANTHROPIC.KEY: ${{ secrets.AI_REVIEW_KEY }}
+          OPENAI_KEY: ${{ secrets.AI_REVIEW_KEY }}
+          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.AI_REVIEW_KEY }}
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"

@@ -1,0 +1,32 @@
+{
+ "routes": {
+  "GET /api/agents/{name}/avatar": "c93433b767758f12",
+  "GET /api/ask-question/pending": "8ee2b7ff08db3245",
+  "GET /api/auth/me": "ae46d518769fafca",
+  "GET /api/chat/slots": "d39e5610d801a3e6",
+  "GET /api/chat/slots/{slot}": "f5cee991ec50259a",
+  "GET /api/config/theme": "3d75bed49f82e968",
+  "GET /api/file-download": "697f9589dd9ae228",
+  "GET /api/file-raw": "c8d0b09baf00c8ec",
+  "GET /api/file-read": "79456a3b2dcb4fac",
+  "GET /api/members": "99057e03bc6f891e",
+  "GET /api/sessions/search/messages": "c5d73039ab09e88d",
+  "GET /api/system": "5528e61a4a0dabfe",
+  "GET /api/themes": "cefd1479442f7fe1",
+  "GET /api/themes/{slug}": "0db8439315e68a65",
+  "GET /api/version": "7310647991078bdf",
+  "GET /api/ws": "8882e3f224387879",
+  "POST /api/ask-question/dismiss": "6b62cef4880e0087",
+  "POST /api/ask-question/{ask_id}/answer": "5d9dc4121acee206",
+  "POST /api/auth/logout": "ea44a85b7ba3788d",
+  "POST /api/auth/refresh": "102d037d903615d4",
+  "POST /api/chat": "fc61324f5bc9fec8",
+  "POST /api/chat/slots": "9b98e9136072d565",
+  "POST /api/chat/slots/{slot}/approve": "e032a4dd67b4edaa",
+  "POST /api/chat/slots/{slot}/stop": "25dafa23acfa6357",
+  "POST /api/file-kinds": "f39c7077a20eae16",
+  "POST /api/members/{slug}/thread": "ad54be92051fa3ac",
+  "POST /api/upload/file": "a148cc08889d3a77"
+ },
+ "version": "0.17.0"
+}

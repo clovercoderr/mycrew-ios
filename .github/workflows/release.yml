@@ -1,0 +1,33 @@
+name: Release
+
+# A tag such as v0.1-build4 makes a release with that part of the changelog. Source only, no signed app.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Make the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # makes the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::The tag is not on main."; exit 1; }
+          tools/changelog.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && { echo "Already there."; exit; }
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "MyCrew $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

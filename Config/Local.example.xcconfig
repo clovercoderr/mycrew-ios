@@ -1,0 +1,5 @@
+// Copy this file to Local.xcconfig (git ignores that one) and fill in your own values.
+// The bundle id also names the place in the Keychain where the sign-in is kept.
+// Changing it later makes a new app that has to scan a new code.
+APP_BUNDLE_ID = com.example.mycrew
+DEVELOPMENT_TEAM =

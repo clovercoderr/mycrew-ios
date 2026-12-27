@@ -1,0 +1,84 @@
+# MyCrew
+
+A native iPhone and iPad app for [Kiro Crew](https://github.com/kirodotdev/KiroCrew) on your Mac: read and write in your sessions, talk to your bots, allow or reject what they want to do.
+
+**Unofficial. Not made or supported by Amazon or Kiro.**
+
+[![Checks](https://github.com/clovercoderr/mycrew-ios/actions/workflows/checks.yml/badge.svg)](https://github.com/clovercoderr/mycrew-ios/actions/workflows/checks.yml)
+[![Security](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml/badge.svg)](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/clovercoderr/mycrew-ios/badge)](https://scorecard.dev/viewer/?uri=github.com/clovercoderr/mycrew-ios)
+
+| Sessions | A reply | Your approval | Themes |
+|---|---|---|---|
+| ![The list of sessions](docs/pictures/sessions.png) | ![A reply with steps, code and a changed file](docs/pictures/reply.png) | ![A card that asks before a command runs](docs/pictures/approval.png) | ![The page with all themes](docs/pictures/themes.png) |
+
+## What you need
+
+- A Mac with Kiro Crew. MyCrew was tested with version 0.17.0.
+- An iPhone or iPad with iOS 26 or newer.
+- An `https` address for your Mac: [Tailscale](https://tailscale.com), or your own domain, also behind Cloudflare Access.
+- To build it: Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and an Apple developer team. There is no finished app to download.
+
+## Build it
+
+```
+cp Config/Local.example.xcconfig Config/Local.xcconfig
+```
+
+Write your own bundle id and team id into `Config/Local.xcconfig`. Git ignores that file. Then:
+
+```
+xcodegen generate
+open MyCrew.xcodeproj
+```
+
+Choose your device and press Run. `tools/install.sh` does the same without opening Xcode.
+
+## Connect
+
+1. In Kiro Crew on your Mac, set the public address and show the QR code for your phone.
+2. In MyCrew, tap "Scan QR code". You can also paste the link.
+3. If your address has its own sign-in, such as Cloudflare Access, MyCrew shows that page first.
+
+A code works for about 5 minutes. Treat it like a password. Each device scans its own code.
+
+Your sign-in is stored in the Keychain of that one device. It is not in backups, and MyCrew sends it only to the address you connected to. MyCrew has no server of its own and collects nothing.
+
+## What is missing
+
+- Notifications: Kiro Crew has none for native apps.
+- The browser view of Kiro Crew.
+- A setting made in MyCrew never changes the settings on your Mac. This is on purpose.
+
+**A Kiro Crew update can break MyCrew.** It uses the same private routes as Kiro Crew's own page, and they may change at any time. A check looks at every new release and opens an issue when something is gone. [PROTOCOL.md](PROTOCOL.md) says how the two talk and what to do after an update.
+
+## The parts
+
+- `CrewKit/`: everything that knows how the server talks. After a Kiro Crew update, only this should need a change.
+- `MyCrew/`: the app. Fonts, sizes and corners are in `MyCrew/Theme.swift`, the colours of all themes in `MyCrew/Resources/themes.json`.
+- `CrewKitTests/`, `MyCrewUITests/`: the tests.
+- `tools/`: a pretend server for the tests, the check against Kiro Crew, and a script for new features.
+
+## Test it
+
+You need no Kiro Crew for this. In one window:
+
+```
+tools/run.sh fake
+```
+
+In another:
+
+```
+xcodebuild test -project MyCrew.xcodeproj -scheme MyCrew -destination 'platform=iOS Simulator,name=<your simulator>'
+```
+
+To try the app by hand, paste `http://127.0.0.1:5610/?token=demo` in the simulator. `http://localhost:5610/?token=demo` is the same behind a pretend domain sign-in. Plain `http` works for this Mac only.
+
+## Help
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to add something, [SECURITY.md](SECURITY.md) how to report a hole, [CHANGELOG.md](CHANGELOG.md) what is new.
+
+## Licence
+
+[Apache 2.0](LICENSE). The ghosts and theme colours come from Kiro Crew; see [NOTICE](NOTICE) and [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew uses the camera to scan the QR code and attach photos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew braucht die Kamera, um den QR-Code zu scannen und Fotos anzuhängen."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew uses the microphone so you can dictate messages."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew braucht das Mikrofon, damit du Nachrichten diktieren kannst."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew turns your dictation into text. If this device can't do that itself, Apple gets the recording for it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MyCrew macht aus deinem Diktat Text. Kann dieses Gerät das nicht selbst, bekommt Apple dafür die Aufnahme."
+          }
+        }
+      }
+    }
+  }
+}

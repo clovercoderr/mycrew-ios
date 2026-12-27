@@ -1,0 +1,10 @@
+// The only place for the app's name, ids and version.
+APP_DISPLAY_NAME = MyCrew
+APP_BUNDLE_ID = com.example.mycrew
+DEVELOPMENT_TEAM =
+
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 3
+
+// Your own bundle id and team. Not in git; see Local.example.xcconfig.
+#include? "Local.xcconfig"

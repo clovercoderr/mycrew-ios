@@ -1,0 +1,20 @@
+# The default rules, without those this code does not follow on purpose.
+included: [CrewKit, CrewKitTests, MyCrew, MyCrewUITests]
+disabled_rules:
+  # Long lines, short names and long files: a matter of taste here, checked by reading.
+  - line_length
+  - identifier_name
+  - file_length
+  - type_body_length
+  - function_body_length
+  - function_parameter_count
+  - cyclomatic_complexity
+  - nesting
+  - large_tuple
+  - trailing_comma
+  - switch_case_alignment
+  # Contract.swift has an @source line between the comment and the enum; tools/contract_check.py reads it.
+  - orphaned_doc_comment
+  - static_over_final_class
+  # A server's broken UTF-8 should be shown with replacement characters, not refused.
+  - optional_data_string_conversion
