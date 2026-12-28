@@ -97,13 +97,38 @@ final class ModelTests: XCTestCase {
         XCTAssertTrue(rows.sessions(botChats: [], open: "slack").contains { $0.id == "slack" })
         XCTAssertEqual(rows.withWorkers(rows[6]).state, .waiting, "a bot's row too")
         XCTAssertEqual(rows.workers(of: "boss").map(\.id), ["w1", "w2"])
+        XCTAssertEqual(shown.first { $0.id == "boss" }?.asking, 1)
+        XCTAssertEqual(shown.first { $0.id == "boss" }?.helping, 0)
         XCTAssertNil(rows[5].owner, "a chat opened by an ordinary one stays an ordinary one")
+    }
+
+    /// Who needs the person comes first, then what moves; the finished ones are only counted. Live news corrects the list.
+    func testCrew() throws {
+        let crew = try Crew(json("""
+            {"root":"boss","closed_omitted":2,"workers":[
+            {"key":"idle","group":"waiting"},{"key":"old","group":"working","last_activity":"2026-01-01T10:00:00Z"},
+            {"key":"new","group":"working","last_activity":"2026-01-01T11:00:00Z","title":"T","summary":"S"},{"key":"over","group":"done"},
+            {"key":"asks","group":"approval"},{"key":"far","group":"with_conductor","remote_crew":"Mini"},{"key":"odd","group":"from_the_future"},{"title":"no key"}]}
+            """))
+        XCTAssertEqual(crew.active.map(\.id), ["asks", "new", "old", "far", "idle", "odd"])
+        XCTAssertEqual(crew.finished, 3)
+        XCTAssertEqual(crew.active[3].computer, "Mini")
+
+        func row(_ key: String, _ fields: String) throws -> ChatSummary { try XCTUnwrap(ChatSummary(json("{\"key\":\"\(key)\",\"crew_root\":\"boss\",\(fields)}"))) }
+        let live = try [row("old", #""pending_approval":true"#), row("new", #""interrupted":true"#), row("fresh", #""running":true"#), row("over", #""running":false"#),
+                        row("asks", #""needs_input":true"#)].crew(of: "boss")
+        XCTAssertEqual(live.active.map(\.state), [.approval, .working, .withConductor, .interrupted, .waiting])
+        let now = crew.with(live: live)
+        XCTAssertEqual(now.active.map(\.id), ["old", "fresh", "asks", "far", "new", "idle", "odd"])
+        XCTAssertEqual(now.active.first { $0.id == "new" }?.summary, "S")
+        XCTAssertEqual(now.finished, 3)
+        XCTAssertThrowsError(try Crew(json("[]")))
     }
 
     func testAListKeptByAnOlderVersionCanStillBeRead() throws {
         let row = try XCTUnwrap(ChatSummary(json(#"{"key":"c","title":"T","crew_root":"b"}"#)))
         var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
-        for field in ["conductor", "bot", "listsWorkers", "isHidden"] { old[field] = nil }
+        for field in ["conductor", "bot", "listsWorkers", "isHidden", "isInterrupted", "asking", "helping"] { old[field] = nil }
         XCTAssertEqual(try JSONDecoder().decode(ChatSummary.self, from: JSONSerialization.data(withJSONObject: old)).title, "T")
     }
 

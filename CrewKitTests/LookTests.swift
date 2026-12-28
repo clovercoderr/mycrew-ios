@@ -5,6 +5,17 @@ import XCTest
 /// Colours, times, quotes and file changes: everything the screens calculate themselves.
 @MainActor
 final class LookTests: XCTestCase {
+    /// The panel takes 40 % between its limits, but the chat keeps its room.
+    func testPanelWidth() {
+        XCTAssertEqual(PanelSize.width(nil, in: 1194), 460)
+        XCTAssertEqual(PanelSize.width(nil, in: 830), 320)
+        XCTAssertEqual(PanelSize.width(nil, in: 1000), 400)
+        XCTAssertEqual(PanelSize.width(900, in: 1194), 1194 - 16 - 480)
+        XCTAssertEqual(PanelSize.width(200, in: 1194), 320)
+        XCTAssertTrue(PanelSize.fits(in: 816))
+        XCTAssertFalse(PanelSize.fits(in: 815))
+    }
+
     /// Every text token with the backgrounds it stands on, in every theme and mode.
     func testBuiltInThemesAreCompleteAndReadable() throws {
         XCTAssertEqual(ThemeTable.builtIn.count, 21)

@@ -80,6 +80,88 @@
         }
       }
     },
+    "%lld finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fertig"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fertig"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld finished"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld finished"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld needs you": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld braucht dich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld brauchen dich"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld needs you"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld need you"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -87,6 +169,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%lld working": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld arbeitet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld arbeiten"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld working"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld working"
+                }
+              }
+            }
           }
         }
       }
@@ -300,6 +423,17 @@
         }
       }
     },
+    "Back to Crew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu Crew"
+          }
+        }
+      }
+    },
     "Background": {
       "extractionState": "manual",
       "localizations": {
@@ -472,6 +606,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Close side panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenpanel schließen"
           }
         }
       }
@@ -681,6 +826,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bots legst du in Kiro Crew am Mac an."
+          }
+        }
+      }
+    },
+    "Crew": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crew"
           }
         }
       }
@@ -1059,6 +1215,17 @@
       },
       "extractionState": "manual"
     },
+    "Interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterbrochen"
+          }
+        }
+      }
+    },
     "It is older than this version of MyCrew can work with.": {
       "extractionState": "manual",
       "localizations": {
@@ -1290,6 +1457,17 @@
         }
       }
     },
+    "Needs your approval": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht deine Freigabe"
+          }
+        }
+      }
+    },
     "New": {
       "extractionState": "manual",
       "localizations": {
@@ -1356,6 +1534,17 @@
         }
       }
     },
+    "No crew at work": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade arbeitet niemand"
+          }
+        }
+      }
+    },
     "No link found": {
       "extractionState": "manual",
       "localizations": {
@@ -1418,6 +1607,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht gesendet"
+          }
+        }
+      }
+    },
+    "Not started": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gestartet"
           }
         }
       }
@@ -1498,6 +1698,17 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Open side panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenpanel öffnen"
+          }
+        }
+      }
     },
     "Or type a custom answer…": {
       "extractionState": "manual",
@@ -1818,6 +2029,17 @@
         }
       }
     },
+    "Resize panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe des Panels ändern"
+          }
+        }
+      }
+    },
     "Retry": {
       "extractionState": "manual",
       "localizations": {
@@ -2060,6 +2282,17 @@
         }
       }
     },
+    "Show": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen"
+          }
+        }
+      }
+    },
     "Show all": {
       "extractionState": "manual",
       "localizations": {
@@ -2111,6 +2344,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeige den QR-Code an und scanne ihn."
+          }
+        }
+      }
+    },
+    "Side panel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenpanel"
           }
         }
       }
@@ -2654,6 +2898,17 @@
         }
       }
     },
+    "View only": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ansehen"
+          }
+        }
+      }
+    },
     "Waiting for approval": {
       "extractionState": "manual",
       "localizations": {
@@ -2672,6 +2927,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wartet auf Freigabe:"
+          }
+        }
+      }
+    },
+    "Waiting on the main chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Hauptchat"
+          }
+        }
+      }
+    },
+    "When this chat hands work to others, you see them here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn dieser Chat Arbeit abgibt, siehst du die anderen hier."
           }
         }
       }
@@ -2790,6 +3067,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du"
+          }
+        }
+      }
+    },
+    "You answer it in the main chat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du antwortest im Hauptchat."
           }
         }
       }

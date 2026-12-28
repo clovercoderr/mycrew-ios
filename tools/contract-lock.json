@@ -5,6 +5,7 @@
   "GET /api/auth/me": "ae46d518769fafca",
   "GET /api/chat/slots": "d39e5610d801a3e6",
   "GET /api/chat/slots/{slot}": "f5cee991ec50259a",
+  "GET /api/chat/slots/{slot}/crew-workers": "",
   "GET /api/config/theme": "3d75bed49f82e968",
   "GET /api/file-download": "697f9589dd9ae228",
   "GET /api/file-raw": "c8d0b09baf00c8ec",

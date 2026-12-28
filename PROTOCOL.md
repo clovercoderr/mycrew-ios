@@ -160,6 +160,8 @@ The server marks every row, and the app shows it where it belongs (`ChatSummary.
 
 `GET /api/chat/slots` leaves workers out, `?crew=all` has them, and the live `slots` frame always has them. A worker's question for permission is answered with the usual `approve` route of the worker's own chat.
 
+`GET /api/chat/slots/{chat}/crew-workers` lists the workers of a conductor or a bot with their state (`group`), what each is doing and who is finished. It answers only the owner. A device that signed in with the phone link is the owner: it gets the same user as the page that made the link. (Tested: 200 with a phone's cookies on a test gateway, 403 without) Any other chat gets 404 `not_crew_mode_root`. Then, and with a server that has no such list, the live `slots` rows say who works and who asks. MyCrew reads the list when these rows change, else every 60 seconds, and only while it is on screen. (Built)
+
 ## 8. Live connection
 
 `GET /api/ws` with the cookies and `Origin` set to the connected address. A foreign origin gets 403. (Tested)

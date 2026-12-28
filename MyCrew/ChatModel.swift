@@ -61,6 +61,8 @@ final class ChatModel: ObservableObject {
     @Published var quote: Quote?
     @Published private(set) var silence = Silence.none
     @Published private(set) var isStarting = false
+    /// The chat's workers as the server listed them last; nil when it has not, or has no such list.
+    @Published private(set) var crew: Crew?
     private(set) var lastOutput = Date()
     private var listening: Task<Void, Never>?
     /// What was typed into the question card, so it is not lost when the question closes.
@@ -122,6 +124,11 @@ final class ChatModel: ObservableObject {
         if case .chunk = event { change(batched: true) { $0.apply(event) } } else { change { $0.apply(event) } }
     }
     func apply(_ summary: ChatSummary) { change { $0.apply(summary) } }
+
+    /// The live connection tells who works and who asks. What they do and who is finished is only in this list.
+    func readCrew() async {
+        do { crew = try await gateway.crew(of: id) } catch is CancellationError {} catch { app.note(error) }
+    }
 
     /// After opening the chat, a reconnect or a new sign-in.
     func reload() {

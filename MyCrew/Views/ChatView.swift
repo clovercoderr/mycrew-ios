@@ -5,6 +5,8 @@ import SwiftUI
 struct ChatView: View {
     @ObservedObject var chat: ChatModel
     var bot: Bot?
+    /// A worker's chat beside or over the one it works for: nothing can be written, and the page around it has the title.
+    var isViewOnly = false
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @AppStorage(Preference.chatScale) private var chatScale = ChatScale.normal
@@ -38,13 +40,18 @@ struct ChatView: View {
     }
 
     var body: some View {
-        transcript
-            .floatingTop {
+        if isViewOnly { page } else {
+            page.floatingTop {
                 VStack(spacing: 8) {
                     TopBar(title: bot == nil ? title : nil, bot: bot, botState: bot.map(plateState), isWorking: chat.timeline.isRunning)
                     if !isSignedOut, TroubleBar.isNeeded(app) { TroubleBar().zoomPadding(.horizontal, Size.chatEdge).zoomFrame(maxWidth: Size.reading) }
                 }
             }
+        }
+    }
+
+    private var page: some View {
+        transcript
             .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .background(theme.bg.ignoresSafeArea())
@@ -236,7 +243,11 @@ struct ChatView: View {
 
     // MARK: Below the transcript
 
-    private var bottom: some View {
+    @ViewBuilder private var bottom: some View {
+        if isViewOnly { ViewOnly(chat: chat.id).zoomPadding(.horizontal, 12).zoomPadding(.bottom, 4) } else { controls }
+    }
+
+    private var controls: some View {
         VStack(spacing: 10) {
             if let note = chat.note { NoteView(note: note) }
             // A card from before the sign-in ran out is not answered blindly: it comes back from the server afterwards.
@@ -370,10 +381,17 @@ struct TopBar: View {
                     }
                     if let title, !app.isClean { TitleCapsule(title: title).transition(.opacity) }
                     Spacer(minLength: 0)
+                    if let chat = app.openChat {
+                        let needsYou = !app.isPanelOpen && app.crewNeedsYou(chat)
+                        FloatingButton(app.isPanelOpen ? "Close side panel" : "Open side panel", "panel-right", isMarked: needsYou) { app.togglePanel() }
+                            .accessibilityValue(needsYou ? Text("needs you") : Text(verbatim: ""))
+                    }
                 }
             }
         }
-        .zoomPadding(.horizontal, 12)
+        .zoomPadding(.leading, 12)
+        // The gap to the panel beside it counts.
+        .zoomPadding(.trailing, app.hasSidebar && app.isPanelOpen ? 4 : 12)
     }
 
     /// Not on screen, but VoiceOver still says where the person is.

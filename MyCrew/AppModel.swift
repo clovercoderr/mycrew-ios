@@ -41,9 +41,16 @@ final class AppModel: ObservableObject {
     @Published var list = List.sessions
     @Published private(set) var place = Place.new
     /// The app starts with it open. It has no meaning where the lists always show.
-    @Published var showsDrawer = true
+    @Published var showsDrawer = true { didSet { if showsDrawer { showsPanel = false } } }
     /// There is room for the lists beside the chat, so there is no drawer.
-    @Published var hasSidebar = false
+    @Published var hasSidebar = false { didSet { if hasSidebar != oldValue { showsPanel = false } } }
+    /// There is room for the lists, the chat and its panel at the same time.
+    @Published var hasRoomForAll = true
+    /// The panel lies over the chat. It has no meaning where it stands beside it.
+    @Published private(set) var showsPanel = false
+    @Published private var panels: [String: PanelMemory] = [:]
+    /// The worker whose chat is open in the panel, or over the whole screen on iPhone.
+    @Published var shownWorker: String?
     /// Put away by the person until they bring it back, also after a restart.
     @Published var hidesSidebar = UserDefaults.standard.bool(forKey: Preference.hidesSidebar) {
         didSet { UserDefaults.standard.set(hidesSidebar, forKey: Preference.hidesSidebar) }
@@ -88,16 +95,21 @@ final class AppModel: ObservableObject {
     // MARK: Places
 
     /// The settings have nothing to look at in peace, so the sidebar always shows beside them.
-    var showsLists: Bool { hasSidebar ? !hidesSidebar || place == .settings : showsDrawer }
+    var showsLists: Bool { hasSidebar ? place == .settings || !hidesSidebar && !(isPanelOpen && !hasRoomForAll) : showsDrawer }
     /// Only the chat and the buttons over it: the person put everything else away.
     var isClean: Bool { hasSidebar && !showsLists }
     func toggleLists() {
-        if !hasSidebar { showsDrawer.toggle() } else if place != .settings { hidesSidebar.toggle() }
+        if !hasSidebar { showsDrawer.toggle() } else if place != .settings {
+            hidesSidebar = showsLists
+            // Without room for both, the one asked for last stays.
+            if !hidesSidebar, !hasRoomForAll { closePanel() }
+        }
     }
 
     func show(_ new: Place) {
+        if new != place { shownWorker = nil }
         place = new
-        showsDrawer = false
+        (showsDrawer, showsPanel) = (false, false)
         markSeen()
     }
 
@@ -109,6 +121,57 @@ final class AppModel: ObservableObject {
         case .new, .settings: nil
         }
     }
+
+    // MARK: The panel of the open chat
+
+    var isPanelOpen: Bool { openChat.map { hasSidebar ? panels[$0]?.isOpen == true : showsPanel } ?? false }
+    var panelWidth: Double? { openChat.flatMap { panels[$0]?.width } ?? UserDefaults.standard.object(forKey: Preference.panelWidth) as? Double }
+    var panelTab: PanelTab { openChat.flatMap { panels[$0]?.tab } ?? .crew }
+
+    func togglePanel() { if isPanelOpen { closePanel() } else { openPanel() } }
+
+    func openPanel() {
+        guard openChat != nil else { return }
+        // The first tab stays the tab, whatever the crew does later.
+        let tab = panelTab
+        change { ($0.isOpen, $0.tab) = (hasSidebar || $0.isOpen, tab) }
+        if !hasSidebar { (showsDrawer, showsPanel) = (false, true) }
+    }
+
+    func closePanel() {
+        if hasSidebar { change { $0.isOpen = false } }
+        (showsPanel, shownWorker) = (false, nil)
+    }
+
+    /// The Escape key: a worker's chat first, then the panel or the drawer over the chat.
+    func stepBack() {
+        if shownWorker != nil { shownWorker = nil } else if showsPanel { closePanel() } else if !hasSidebar { showsDrawer = false }
+    }
+
+    func choose(_ tab: PanelTab) {
+        shownWorker = nil
+        change { $0.tab = tab }
+    }
+
+    /// nil is the standard width.
+    func setPanelWidth(_ width: Double?) {
+        change { $0.width = width }
+        UserDefaults.standard.set(width, forKey: Preference.panelWidth)
+    }
+
+    private func change(_ edit: (inout PanelMemory) -> Void) {
+        guard let chat = openChat else { return }
+        var panel = panels[chat] ?? PanelMemory()
+        edit(&panel)
+        panels[chat] = panel
+        store.setPanel(panel, for: chat)
+    }
+
+    /// A worker of this chat asks for an approval, which only the person can give.
+    func crewNeedsYou(_ chat: String) -> Bool { chats.workers(of: chat).contains(where: \.needsApproval) }
+
+    /// The bot that does a worker's work. Most workers are no bot and have no name of their own.
+    func bot(of agent: String) -> Bot? { agent.isEmpty ? nil : bots.first { $0.agent == agent || $0.id == agent } }
 
     func date(of bot: Bot) -> Date { max(bot.lastActive ?? .distantPast, summary(bot.chatID)?.date ?? .distantPast) }
 
@@ -131,7 +194,7 @@ final class AppModel: ObservableObject {
             // A locked Keychain is not "signed out": stay as it is and try again next time.
             do { account = try await gateway.restore() } catch { return }
             base = await gateway.base
-            if account != nil { (chats, bots) = (store.chats, store.bots) }
+            if account != nil { (chats, bots, panels) = (store.chats, store.bots, store.panels) }
             isReady = true
         }
         themes.wait()
@@ -201,7 +264,8 @@ final class AppModel: ObservableObject {
 
     private func forgetContent() {
         open = [:]
-        (chats, bots, questions) = ([], [], [])
+        (chats, bots, questions, panels) = ([], [], [], [:])
+        (showsPanel, shownWorker) = (false, nil)
         (list, place, showsDrawer, hasLoaded, listFailed) = (.sessions, .new, true, false, false)
     }
 

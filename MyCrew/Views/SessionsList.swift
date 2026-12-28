@@ -79,6 +79,11 @@ private struct SessionRow: View {
     }
 
     private var word: String {
+        guard asking + helping > 0 else { return ownWord }
+        return [asking > 0 ? String(localized: "\(asking) needs you") : "", helping > 0 ? String(localized: "\(helping) working") : ""].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    private var ownWord: String {
         switch row.state {
         case .waiting where row.needsApproval: String(localized: "Needs approval")
         case .waiting where row.needsAnswer: String(localized: "Needs your answer")
@@ -89,14 +94,35 @@ private struct SessionRow: View {
         }
     }
 
+    private var asking: Int { row.asking ?? 0 }
+    private var helping: Int { row.helping ?? 0 }
+
     @ViewBuilder private var status: some View {
+        // Its workers are not in the list, so their main chat speaks for them.
+        if asking + helping > 0 {
+            HStack(spacing: 10) {
+                if asking > 0 { part(Text("\(asking) needs you"), theme.warnText) { Icon("hand", 12) } }
+                if helping > 0 { part(Text("\(helping) working"), asking > 0 ? quiet : isSelected ? theme.badgeText : theme.accentText) { SpinningIcon(name: "loader", size: 12) } }
+            }
+        } else { ownStatus }
+    }
+
+    private func part(_ text: Text, _ color: Color, @ViewBuilder icon: () -> some View) -> some View {
+        HStack(spacing: 4) {
+            icon()
+            text.style(.rowStatus)
+        }
+        .foregroundStyle(color)
+    }
+
+    @ViewBuilder private var ownStatus: some View {
         switch row.state {
         case .waiting where row.needsAnswer && !row.needsApproval: mark("message-circle-question-mark", theme.infoText)
         case .waiting: mark("shield-alert", theme.warnText, more: row.needsApproval ? last : "")
         case .running:
             HStack(spacing: 6) {
                 SpinningIcon(name: "loader", size: 12)
-                Text(verbatim: word).style(.rowStatus)
+                Text(verbatim: ownWord).style(.rowStatus)
             }
             .foregroundStyle(isSelected ? theme.badgeText : theme.accentText)
         case .failed: mark("circle-alert", theme.dangerText)
@@ -111,7 +137,7 @@ private struct SessionRow: View {
     private func mark(_ icon: String, _ color: Color, more: String = "") -> some View {
         HStack(spacing: 6) {
             Icon(icon, 11).foregroundStyle(color)
-            Text("\(Text(verbatim: word).foregroundStyle(color))\(Text(verbatim: more.isEmpty ? "" : " · " + more).foregroundStyle(quiet))" as LocalizedStringKey).style(.rowStatus)
+            Text("\(Text(verbatim: ownWord).foregroundStyle(color))\(Text(verbatim: more.isEmpty ? "" : " · " + more).foregroundStyle(quiet))" as LocalizedStringKey).style(.rowStatus)
         }
     }
 }

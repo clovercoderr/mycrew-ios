@@ -238,15 +238,17 @@ class World:
         self.seed_workers()
 
     def seed_workers(self):
-        """A conductor with two workers, one worker whose conductor is closed, and a session a bot opened."""
+        """A conductor with its workers in every state, one worker whose conductor is closed, and a session a bot opened."""
         boss = self.new_chat("Plan the party", 60 * 30)
         boss.say("user", "Plan the party with your crew.")
         boss.say("assistant", "Two workers are on it.")
         self.chats["member-lena"].marks = {"mode": "member", "bot_sessions_listed": False}
-        for title, marks in (("Write the invitations", {"crew_root": boss.key}), ("Order the cake", {"crew_root": boss.key}),
-                             ("Left over worker", {"crew_root": "chat-closed"}), ("Shopping list for Lena", {"mate_root": "member-lena"})):
+        for title, agent, marks in (
+                ("Write the invitations", "worker", {"crew_root": boss.key}), ("Order the cake", "nora", {"crew_root": boss.key}),
+                ("Choose the music", "tom", {"crew_root": boss.key, "interrupted": True}),
+                ("Left over worker", "worker", {"crew_root": "chat-closed"}), ("Shopping list for Lena", "worker", {"mate_root": "member-lena"})):
             chat = self.new_chat(title, 60 * 28)
-            chat.agent, chat.marks = "worker", marks
+            chat.agent, chat.marks = agent, marks
             chat.say("user", title)
             chat.say("assistant", "I am on it.")
             chat.at = now(60 * 28)
@@ -468,6 +470,31 @@ async def stop(request):
     return web.json_response({"ok": True})
 
 
+async def crew(request):
+    """Who works for a conductor or a bot: `dashboard/handlers/crew_workers.py`. One is finished, one works on another computer."""
+    root = chat_of(request)
+    if not root.marks.get("crew_mode_root") and root.marks.get("mode") != "member":
+        return error(404, "not_crew_mode_root", "this session is not a conductor mode root or a Bot")
+    if request["world"].flags.get("no_crew"):
+        return error(404, "not_found")
+    request["world"].counts["crew"] = request["world"].counts.get("crew", 0) + 1
+
+    def row(key, title, group, summary, **more):
+        return {"key": key, "title": title, "agent": "", "status": "idle", "group": group, "last_activity": "", "created_at": 0, "ledger_item": "",
+                "summary": summary, "created_by": root.key, "dispatched_by": root.key, "approval": None, **more}
+    rows = []
+    for chat in request["world"].chats.values():
+        if root.key not in (chat.marks.get("crew_root"), chat.marks.get("mate_root")):
+            continue
+        group = "approval" if chat.approval else "working" if chat.running else "interrupted" if chat.marks.get("interrupted") else "with_conductor"
+        said = {"approval": "Wants to install the formatter", "interrupted": "The last turn got no reply"}.get(group) or chat.summary()["last_message"]
+        rows.append(row(chat.key, chat.title, group, said, agent=chat.agent, last_activity=chat.at))
+    if root.marks.get("crew_mode_root"):
+        rows += [row("chat-done", "Find a date", "done", "Saturday", status="closed"),
+                 row("remote-1", "Print the menu", "waiting", "Starts when the cake is ordered", remote_crew="Alex-Mini")]
+    return web.json_response({"root": root.key, "workers": rows, "closed_omitted": 1 if root.marks.get("crew_mode_root") else 0})
+
+
 async def approve(request):
     chat, body = chat_of(request), await request.json()
     row = next((r for r in chat.rows if r["meta"]["mid"] == body.get("request_mid")), None)
@@ -592,7 +619,7 @@ async def live(request):
 
 
 async def control(request):
-    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, set-version?to=, set-theme?color=&mode=, worker-asks?title=,
+    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, no-crew, set-version?to=, set-theme?color=&mode=, worker-asks?title=, worker-works?title=,
     allow, deny, age-access, state."""
     name, action = request.match_info["world"], request.match_info["action"]
     world = WORLDS.get(name)
@@ -610,7 +637,7 @@ async def control(request):
         world.devices.clear()
     if action == "age-access":
         world.flags["access_age"] = 30
-    if action in ("lose-send", "lose-refresh", "incompatible"):
+    if action in ("lose-send", "lose-refresh", "incompatible", "no-crew"):
         world.flags[action.replace("-", "_")] = request.query.get("on", "1") == "1"
     if action == "set-version":
         world.flags["version"] = request.query["to"]
@@ -619,6 +646,10 @@ async def control(request):
         for chat in world.chats.values():
             if chat.title == request.query.get("title", "Order the cake"):
                 chat.start("please allow", {})
+    if action == "worker-works":
+        for chat in world.chats.values():
+            if chat.title == request.query.get("title", "Write the invitations"):
+                chat.start("slow", {})
     if action == "set-theme":
         world.theme = dict(request.query)
     if action in ("allow", "deny"):
@@ -653,6 +684,7 @@ def app():
     route.add_post("/api/chat/slots", create)
     route.add_get("/api/chat/slots/{slot}", detail)
     route.add_post("/api/chat/slots/{slot}/stop", stop)
+    route.add_get("/api/chat/slots/{slot}/crew-workers", crew)
     route.add_post("/api/chat/slots/{slot}/approve", approve)
     route.add_post("/api/chat", send)
     route.add_post("/api/upload/file", upload)

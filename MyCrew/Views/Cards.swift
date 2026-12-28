@@ -19,7 +19,7 @@ struct ApprovalCard: View {
     let count: Int
     @ObservedObject var chat: ChatModel
     /// Who asks, when it is not the chat on screen.
-    var worker: String?
+    var worker: ChatSummary?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.isTight) private var isTight
@@ -30,7 +30,7 @@ struct ApprovalCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top
-            if let worker { WorkerName(name: worker).zoomPadding(.top, 6) }
+            if let worker { WorkerLine(worker: worker).zoomPadding(.top, 6) }
             VStack(alignment: .leading, spacing: 8) {
                 kind
                 // The whole command, always. If it does not fit, it scrolls and says so.
@@ -142,7 +142,7 @@ struct QuestionView: View {
     @ObservedObject var chat: ChatModel
     /// How tall the choices may get, so that the text field below stays above the keyboard.
     let room: CGFloat
-    var worker: String?
+    var worker: ChatSummary?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.isTight) private var isTight
@@ -194,7 +194,7 @@ struct QuestionView: View {
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let worker { WorkerName(name: worker) }
+            if let worker { WorkerLine(worker: worker) }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if !question.header.isEmpty {
                     Text(verbatim: question.header).style(.badge).foregroundStyle(theme.badgeText).lineLimit(1)
@@ -259,12 +259,6 @@ struct QuestionView: View {
     }
 }
 
-private struct WorkerName: View {
-    let name: String
-    @Environment(\.theme) private var theme
-    var body: some View { Text("From \(name)").style(.note).foregroundStyle(theme.mutedOnGlass).lineLimit(1) }
-}
-
 /// What a worker waits for, in the chat of its conductor or bot.
 struct WorkerCard: View {
     let worker: ChatSummary
@@ -277,9 +271,9 @@ struct WorkerCard: View {
     var body: some View {
         Group {
             if let request = chat.timeline.approvals.first {
-                ApprovalCard(request: request, count: chat.timeline.approvals.count, chat: chat, worker: name).id(request.id)
+                ApprovalCard(request: request, count: chat.timeline.approvals.count, chat: chat, worker: worker).id(request.id)
             } else if let card = app.questions.first(where: { $0.chatID == worker.id }) {
-                QuestionView(card: card, chat: chat, room: room, worker: name).id(card.id)
+                QuestionView(card: card, chat: chat, room: room, worker: worker).id(card.id)
             } else if worker.needsMac || chat.loadFailed {
                 Notice(text: Text("\(name): Answer this one on your Mac"))
             } else { Color.clear.zoomFrame(height: 0) }

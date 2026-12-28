@@ -113,8 +113,9 @@ struct FloatingButton: View {
     var body: some View {
         Button(action: act) {
             Icon(icon, 18).foregroundStyle(theme.textStrong)
-                .overlay(alignment: .topTrailing) { if isMarked { Circle().fill(theme.warn).zoomFrame(width: 8, height: 8).zoomOffset(x: 5, y: -4) } }
-                .zoomFrame(minWidth: size, minHeight: size).contentShape(.circle)
+                .zoomFrame(minWidth: size, minHeight: size)
+                .overlay(alignment: .topTrailing) { if isMarked { Dot().zoomPadding(7) } }
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .glass(.circle, isInteractive: true)

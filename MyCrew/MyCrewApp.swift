@@ -46,6 +46,7 @@ private struct ViewCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .sidebar) {
             Button("Sidebar") { app.toggleLists() }.keyboardShortcut("s", modifiers: [.command, .control])
+            Button("Side panel") { app.togglePanel() }.keyboardShortcut("i", modifiers: [.command, .control])
             Button("Zoom in") { zoom = AppZoom.next(after: zoom) ?? zoom }.keyboardShortcut("+")
             Button("Zoom out") { zoom = AppZoom.next(before: zoom) ?? zoom }.keyboardShortcut("-")
             Button("Actual size") { zoom = AppZoom.normal }.keyboardShortcut("0")
@@ -59,6 +60,7 @@ enum Preference {
     static let zoom = "zoom"
     static let chatScale = "chatScale"
     static let hidesSidebar = "hidesSidebar"
+    static let panelWidth = "panelWidth"
     static let dictation = "dictationLanguage"
 
     static func load<Value: Decodable>(_ type: Value.Type, _ key: String) -> Value? {

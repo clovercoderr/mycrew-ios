@@ -21,7 +21,10 @@ extension [ChatSummary] {
     /// What a worker waits for shows on the chat it belongs to, because that is where it is answered.
     public func withWorkers(_ row: ChatSummary) -> ChatSummary {
         var row = row
-        for worker in workers(of: row.id) {
+        let workers = workers(of: row.id)
+        row.asking = workers.count { $0.state == .waiting }
+        row.helping = workers.count { $0.state == .running }
+        for worker in workers {
             row.needsApproval = row.needsApproval || worker.needsApproval
             row.needsAnswer = row.needsAnswer || worker.needsAnswer
             row.needsMac = row.needsMac || worker.needsMac

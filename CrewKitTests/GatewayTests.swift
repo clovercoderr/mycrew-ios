@@ -50,6 +50,24 @@ final class GatewayTests: XCTestCase {
         return try XCTUnwrap(FrontDoorPass(cookies: HTTPCookie.cookies(withResponseHeaderFields: header, for: url), for: URL(string: "http://localhost:5610")!))
     }
 
+    /// The crew of a conductor and of a bot. Any other chat has none, and neither has a server without that list.
+    func testCrew() async throws {
+        try await gateway.connect(link(), pass: nil)
+        let chats = try await gateway.chats()
+        func id(_ title: String) throws -> String { try XCTUnwrap(chats.first { $0.title == title }).id }
+        let party = try await gateway.crew(of: id("Plan the party"))
+        XCTAssertEqual(party?.active.count, 4)
+        XCTAssertEqual(party?.finished, 2)
+        let bot = try await gateway.crew(of: "member-lena")
+        XCTAssertEqual(bot?.active.map(\.title), ["Shopping list for Lena"])
+        let plain = try await gateway.crew(of: id("Plan the garden"))
+        XCTAssertNil(plain)
+        try await control("no-crew")
+        let older = try await gateway.crew(of: id("Plan the party"))
+        XCTAssertNil(older)
+        XCTAssertEqual(chats.crew(of: try id("Plan the party")).active.count, 3, "the list of chats knows the open ones")
+    }
+
     // MARK: Sign-in
 
     func testConnectAndRead() async throws {

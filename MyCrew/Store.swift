@@ -13,6 +13,7 @@ final class Store {
         /// The server does not know what was read; this device keeps it, counting from the first connection.
         var since: Date?
         var seen: [String: Date]?
+        var panels: [String: PanelMemory]?
     }
 
     private var content = Content()
@@ -44,6 +45,12 @@ final class Store {
     func draft(_ chat: String) -> String { content.drafts[chat] ?? "" }
     func setDraft(_ text: String, for chat: String) {
         content.drafts[chat] = text.isEmpty ? nil : text
+        save()
+    }
+
+    var panels: [String: PanelMemory] { content.panels ?? [:] }
+    func setPanel(_ panel: PanelMemory, for chat: String) {
+        content.panels = (content.panels ?? [:]).merging([chat: panel]) { $1 }
         save()
     }
 

@@ -26,6 +26,10 @@ public struct ChatSummary: Identifiable, Codable, Sendable, Hashable {
     /// These four are optional so that a list kept by an older version can still be read.
     public var conductor: String?, bot: String?
     var listsWorkers: Bool?, isHidden: Bool?
+    /// Its last turn ended without a reply.
+    var isInterrupted: Bool?
+    /// How many of its workers wait for the person, and how many are at it. Filled in by `withWorkers`.
+    public internal(set) var asking: Int?, helping: Int?
 
     init?(_ json: JSON) {
         typealias Field = Contract.Chat
@@ -47,6 +51,7 @@ public struct ChatSummary: Identifiable, Codable, Sendable, Hashable {
         options = (json[Field.options].array ?? []).compactMap { $0.text ?? $0[Contract.Question.label].text }
         (conductor, bot) = (json[Owner.conductor].text, json[Owner.bot].text)
         (listsWorkers, isHidden) = (json[Owner.listsWorkers].flag, json[Owner.isHidden].flag)
+        isInterrupted = json[Field.interrupted].flag
     }
 
     public var owner: String? { conductor ?? bot }

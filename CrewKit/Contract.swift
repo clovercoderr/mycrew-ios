@@ -31,6 +31,7 @@ public enum Contract {
         case chat = "GET /api/chat/slots/{slot}"
         case stop = "POST /api/chat/slots/{slot}/stop"
         case approve = "POST /api/chat/slots/{slot}/approve"
+        case crew = "GET /api/chat/slots/{slot}/crew-workers"
         case send = "POST /api/chat"
         case upload = "POST /api/upload/file"
         /// Pictures and PDF. Everything else is refused there: text has `fileText`, the rest `fileOriginal`.
@@ -84,7 +85,7 @@ public enum Contract {
 
     // @source dashboard/slot_projection.py
     enum Chat: String, CaseIterable {
-        case key, title, running, stopping, created, options, agent, project
+        case key, title, running, stopping, created, options, agent, project, interrupted
         case unread = "unread_ts"
         case worker = "effective_agent"
         case pendingApproval = "pending_approval"
@@ -104,6 +105,22 @@ public enum Contract {
         /// On a bot's own chat: its sessions stay in the person's list.
         case listsWorkers = "bot_sessions_listed"
         case isHidden = "slack_list_hidden"
+    }
+
+    /// The workers of one chat.
+    // @source dashboard/handlers/crew_workers.py
+    enum Crew: String, CaseIterable {
+        case workers, key, title, agent, group, summary
+        case lastActivity = "last_activity"
+        case created = "created_at"
+        case computer = "remote_crew"
+        case leftOut = "closed_omitted"
+    }
+
+    // @source dashboard/handlers/crew_worker_status.py
+    enum CrewGroup: String, CaseIterable {
+        case approval, working, interrupted, waiting, done
+        case withConductor = "with_conductor"
     }
 
     // @source dashboard/chat_api/slot_detail.py

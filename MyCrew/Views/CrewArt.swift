@@ -56,6 +56,25 @@ struct BotFace: View {
     }
 }
 
+/// A worker's face: its bot's, or a ghost of its own.
+struct WorkerFace: View {
+    let id: String
+    let bot: Bot?
+    var size: CGFloat = 36
+    var isWorking = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if let bot { BotFace(bot: bot, size: size, isWorking: isWorking) } else {
+            GhostFace(ghost: .drawn(for: id), size: size, isWorking: isWorking)
+                .zoomFrame(width: size, height: size)
+                .clipShape(.circle)
+                .overlay { Circle().strokeBorder(theme.border) }
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 private extension CrewArt {
     static func pose(_ name: String) -> String { UIImage(named: "face-\(name)") == nil ? "face-pose-1" : "face-\(name)" }
     static func color(_ css: String) -> Color { (RGBA(css) ?? RGBA(red: 0x90, green: 0x46, blue: 0xFF)).color }

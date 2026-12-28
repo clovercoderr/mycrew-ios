@@ -83,6 +83,9 @@ struct TextStyle {
     static let rowStatus = TextStyle(size: 11, line: 16, weight: 500, relative: .caption)
     static let rowName = TextStyle(size: 11, line: 12, weight: 600, relative: .caption2)
     static let rowTime = TextStyle(size: 11, line: 12, weight: 400, relative: .caption2)
+    static let panelTitle = TextStyle(size: 14, line: 20, weight: 600, relative: .subheadline)
+    static let panelText = TextStyle(size: 13, line: 19, weight: 400, relative: .subheadline)
+    static let panelNote = TextStyle(size: 12, line: 17, weight: 400, relative: .footnote)
     static let new = TextStyle(size: 12, line: 18, weight: 600, relative: .footnote)
     static let search = TextStyle(size: 13, line: 20, weight: 400, relative: .subheadline)
     static let code = TextStyle(size: 12, line: 20, weight: 400, relative: .footnote, isMono: true)
@@ -211,6 +214,7 @@ enum Size {
 enum Motion {
     static let drawer = Animation.smooth(duration: 0.28), appear = Animation.smooth(duration: 0.28), leave = Animation.easeOut(duration: 0.18)
     static let fold = Animation.smooth(duration: 0.25), theme = Animation.easeInOut(duration: 0.2)
+    static let step = Animation.smooth(duration: 0.2), tab = Animation.easeInOut(duration: 0.12)
 }
 
 // MARK: Glass

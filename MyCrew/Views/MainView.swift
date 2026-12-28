@@ -7,19 +7,27 @@ struct MainView: View {
     @Environment(\.theme) private var theme
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.accessibilityReduceMotion) private var isStill
+    /// The panel's width while the person drags its edge.
+    @ViewState private var dragged: CGFloat?
 
     var body: some View {
         GeometryReader { space in
             // Zoomed in, a wide iPad has the room of a smaller one.
             let isWide = width == .regular && space.size.width / theme.zoom > 900 && space.size.width > space.size.height
-            Group { if isWide { wide } else { DrawerLayout(width: space.size.width / theme.zoom) { detail } } }
+            Group { if isWide { wide(space.size.width / theme.zoom) } else { DrawerLayout(width: space.size.width / theme.zoom) { detail } } }
                 .onChange(of: isWide, initial: true) { app.hasSidebar = isWide }
+                .onChange(of: space.size.width / theme.zoom, initial: true) { app.hasRoomForAll = PanelSize.fits(in: space.size.width / theme.zoom - Self.sidebar) }
         }
         .background(theme.bg.ignoresSafeArea())
     }
 
-    private var wide: some View {
-        HStack(spacing: 0) {
+    /// Rail and list with the gaps around them.
+    private static let sidebar = 8 + Size.rail + 8 + Size.listPad
+
+    private func wide(_ window: CGFloat) -> some View {
+        let row = window - (app.showsLists ? Self.sidebar : 0)
+        let width = PanelSize.width(dragged.map(Double.init) ?? app.panelWidth, in: row)
+        return HStack(spacing: 0) {
             if app.showsLists {
                 HStack(spacing: 8) {
                     Rail()
@@ -32,11 +40,32 @@ struct MainView: View {
                 .transition(isStill ? .opacity : .move(edge: .leading))
             }
             detail.zoomFrame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    if app.openChat != nil, !app.isPanelOpen { Color.clear.contentShape(.rect).zoomFrame(width: 16).gesture(edge).accessibilityHidden(true) }
+                }
+            if app.isPanelOpen, let chat = app.openChat {
+                SidePanel(chat: chat, isOver: false).id(chat)
+                    .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0.06), radius: 9)
+                    .zoomFrame(width: width)
+                    .overlay(alignment: .leading) { PanelGrip(width: width, row: row, dragged: $dragged).zoomOffset(x: -16) }
+                    .zoomPadding([.leading, .trailing, .bottom], PanelSize.gap)
+                    .ignoresSafeArea(edges: .bottom)
+                    .transition(isStill ? .opacity : .offset(x: (width + 2 * PanelSize.gap) * theme.zoom))
+            }
         }
         .overlay(alignment: .leading) {
             if !app.showsLists { Color.clear.contentShape(.rect).zoomFrame(width: 16).gesture(swipe(opens: true)).accessibilityHidden(true) }
         }
         .animation(Motion.drawer, value: app.showsLists)
+        .animation(Motion.drawer, value: app.isPanelOpen)
+    }
+
+    /// Only opens: beside the panel its own grip closes it.
+    private var edge: some Gesture {
+        DragGesture(minimumDistance: 12).onEnded { value in
+            let way = value.predictedEndTranslation
+            if way.width < -100, abs(way.width) > abs(way.height) * 1.5 { app.openPanel() }
+        }
     }
 
     private func swipe(opens: Bool) -> some Gesture {
@@ -73,8 +102,9 @@ private struct DrawerLayout<Detail: View>: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            detail.accessibilityHidden(app.showsDrawer)
-            if !app.showsDrawer {
+            detail.accessibilityHidden(app.showsDrawer || app.showsPanel)
+            if let chat = app.openChat { PanelOver(chat: chat, window: width).id(chat) }
+            if !app.showsDrawer, !app.showsPanel {
                 Color.clear.contentShape(.rect).zoomFrame(width: 16).gesture(swipe).accessibilityHidden(true)
             }
             theme.scrim.opacity(open).ignoresSafeArea()
@@ -88,6 +118,7 @@ private struct DrawerLayout<Detail: View>: View {
                     Rail()
                     ListPanel().zoomFrame(width: list).shadow(color: theme.shadow, radius: 14, y: 12)
                 }
+                .background { if app.showsDrawer { EscapeKey(act: app.stepBack).accessibilityHidden(true) } }
                 .zoomPadding(.leading, 8)
                 .zoomPadding(.bottom, 14)
                 .ignoresSafeArea(edges: .bottom)
@@ -96,6 +127,11 @@ private struct DrawerLayout<Detail: View>: View {
                 .simultaneousGesture(swipe, isEnabled: app.showsDrawer)
                 .accessibilityAction(.escape) { app.showsDrawer = false }
                 .transition(isStill ? .opacity : .offset(x: -total * theme.zoom))
+            }
+        }
+        .overlay {
+            if UIDevice.isPhone, let worker = app.shownWorker {
+                WorkerPage(worker: worker).id(worker).transition(isStill ? .opacity : .move(edge: .trailing))
             }
         }
         .animation(Motion.drawer, value: app.showsDrawer)

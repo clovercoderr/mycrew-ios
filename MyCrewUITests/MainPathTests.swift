@@ -304,15 +304,15 @@ final class MainPathTests: XCTestCase {
         see("Plan the party")
         for worker in ["Write the invitations", "Order the cake", "Shopping list for Lena"] { XCTAssertFalse(text(worker).exists, worker) }
         try await control("worker-asks")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Plan the party' AND label CONTAINS 'Needs approval'")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Plan the party' AND label CONTAINS '1 needs you'")).firstMatch.waitForExistence(timeout: 30))
         shot("workers-list")
         tap(text("Plan the party"))
         see("Waiting for approval")
-        see("From Order the cake")
+        see("From Nora · Order the cake")
         XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.exists, "the conductor can still be written to")
         shot("worker-approval")
         tap(app.buttons["Allow once"])
-        XCTAssertTrue(text("From Order the cake").waitForNonExistence(timeout: 30))
+        XCTAssertTrue(text("From Nora · Order the cake").waitForNonExistence(timeout: 30))
         try await control("worker-asks?title=Write%20the%20invitations")
         see("From Write the invitations")
         tap(app.buttons["Reject"])
@@ -326,6 +326,124 @@ final class MainPathTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["composer"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Quote message"].exists)
         shot("worker-read-only")
+    }
+
+    /// On the right is what belongs to the open chat, first of all who works for it.
+    func testCrewPanel() async throws {
+        connect()
+        tap(text("Plan the party"))
+        try await control("worker-asks")
+        try await control("worker-works")
+        let open = app.buttons["Open side panel"].firstMatch, close = app.buttons["Close side panel"].firstMatch
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value == 'needs you'"), evaluatedWith: open)], timeout: 30)
+        shot("crew-dot")
+        tap(open)
+        let cards = app.buttons.matching(identifier: "worker")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 30))
+        see("2 finished")
+        let labels = cards.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels.count, 4, "the finished ones are only counted: \(labels)")
+        for (label, words) in zip(labels, [["Nora", "Needs approval", "Order the cake", "Wants to install"], ["Write the invitations", "Working"],
+                                           ["Tom", "Interrupted", "Choose the music", "The last turn got no reply"], ["Print the menu", "Not started", "Alex-Mini"]]) {
+            for word in words { XCTAssertTrue(label.contains(word), "\(word) in \(label)") }
+        }
+        shot("crew")
+        cards.element(boundBy: 3).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(app.buttons["Back to Crew"].waitForExistence(timeout: 2), "no chat here for work on another computer")
+
+        tap(cards.firstMatch)
+        XCTAssertTrue(app.buttons["Back to Crew"].waitForExistence(timeout: 30))
+        see("View only")
+        see("You answer it in the main chat.")
+        shot("crew-worker")
+        tap(app.buttons["Back to Crew"])
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 30))
+        tap(cards.firstMatch)
+        tap(app.buttons["Show"])
+        tap(app.buttons["Allow once"])
+        XCTAssertTrue(text("From Nora · Order the cake").waitForNonExistence(timeout: 30))
+        shot("crew-answered")
+
+        // Another chat has a panel of its own, and nobody works there.
+        if !close.exists { tap(open) }
+        tap(close)
+        XCTAssertTrue(cards.firstMatch.waitForNonExistence(timeout: 10))
+        openLists()
+        tap(text("Update the recipe page"))
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "a panel never opens by itself")
+        tap(open)
+        see("No crew at work")
+        shot("crew-empty")
+    }
+
+    /// Where the panel stands, how wide it is, and what it remembers.
+    func testPanelPlaces() async throws {
+        try XCTSkipIf(!isPad, "always over the chat here")
+        connect()
+        tap(text("Plan the garden"))
+        let open = app.buttons["Open side panel"].firstMatch
+        let panel = app.descendants(matching: .any)["side panel"].firstMatch, sidebar = app.buttons["Bots"].firstMatch
+        tap(open)
+        XCTAssertTrue(panel.waitForExistence(timeout: 30))
+        tap(app.buttons["Hide sidebar"])
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 10))
+        let standard = panel.frame.width
+        XCTAssertGreaterThan(standard, 400)
+        shot("panel-wide")
+        func pull(by x: CGFloat) {
+            let grip = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: panel.frame.minX - 4, dy: panel.frame.midY))
+            grip.press(forDuration: 0.1, thenDragTo: grip.withOffset(CGVector(dx: x, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        pull(by: -100)
+        let wide = panel.frame.width
+        XCTAssertEqual(wide, standard + 100, accuracy: 12)
+        tap(app.buttons["Show sidebar"])
+
+        launch(reset: false)
+        tap(text("Plan the garden"))
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "open as it was left")
+        tap(app.buttons["Hide sidebar"])
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(panel.frame.width, wide, accuracy: 2)
+        pull(by: panel.frame.width - 150)
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "dragged away")
+        wakeKeys()
+        app.typeKey("i", modifierFlags: [.command, .control])
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "the keyboard opens it")
+
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 30), "upright it would cover the chat, so it starts closed")
+        tap(open)
+        XCTAssertTrue(panel.waitForExistence(timeout: 30))
+        shot("panel-portrait")
+        XCTAssertEqual(panel.frame.width, 400, accuracy: 2)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "a tap beside it closes it")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.995, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "a swipe from the right edge opens it")
+        wakeKeys()
+        // The system turns Cmd-. into Escape. A plain Escape from the test never reaches an app in the simulator.
+        app.typeKey(".", modifierFlags: .command)
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Escape closes it")
+    }
+
+    /// Without room for three, the sidebar steps aside while the panel is open.
+    func testPanelTakesTheRoomOfTheSidebar() async throws {
+        try XCTSkipIf(!isPad || ProcessInfo.processInfo.environment["ZOOM"] != nil)
+        launch(codes: [link()], extra: ["-zoom", "110"])
+        tap(app.buttons["Scan QR code"])
+        tap(text("Plan the garden"))
+        let sidebar = app.buttons["Bots"].firstMatch
+        tap(app.buttons["Open side panel"])
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 10))
+        shot("panel-no-room")
+        tap(app.buttons["Close side panel"])
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10), "back as it was")
+        tap(app.buttons["Open side panel"])
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 10))
+        tap(app.buttons["Show sidebar"])
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10), "the one asked for last stays")
+        XCTAssertFalse(app.descendants(matching: .any)["side panel"].firstMatch.exists)
     }
 
     func testThemes() async throws {

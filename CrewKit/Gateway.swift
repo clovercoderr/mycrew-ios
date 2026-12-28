@@ -109,6 +109,13 @@ public actor Gateway {
         return try ChatPage(await call(.chat, chat, query: query))
     }
 
+    /// The workers of a conductor's chat or a bot's. nil when the server has no such list: `workers(of:)` of the chats then knows the open ones.
+    public func crew(of chat: String) async throws -> Crew? {
+        do { return try Crew(await call(.crew, chat)) } catch CrewError.refused(let status, _, _) where [403, 404].contains(status) {
+            return nil
+        } catch CrewError.incompatible(_) { return nil }
+    }
+
     public func questions() async throws -> [QuestionCard] {
         // A question this app cannot read is still answerable on the Mac, so it is skipped.
         (try await call(.questions)[Contract.Card.pending].array ?? []).compactMap(QuestionCard.init)
