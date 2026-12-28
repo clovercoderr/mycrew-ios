@@ -413,7 +413,8 @@ final class MainPathTests: XCTestCase {
         cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
         XCTAssertTrue(quote.waitForExistence(timeout: 30))
         quote.tap()
-        await fulfillment(of: [expectation(for: NSPredicate(format: "value BEGINSWITH '> Potatoes'"), evaluatedWith: field)], timeout: 30)
+        // Beside a table one look at the field can take 30 seconds on a slow machine, so leave time for several.
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value BEGINSWITH '> Potatoes'"), evaluatedWith: field)], timeout: 120)
     }
 
     /// Over scrolled content iOS once took the taps meant for the buttons on top.

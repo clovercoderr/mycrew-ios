@@ -1,7 +1,7 @@
 #!/bin/bash
 # One feature, one small pull request.
 #   tools/new-feature.sh start short-name      a branch from the newest main
-#   tools/new-feature.sh finish [--dry-run]    check, push, open the pull request, merge it once the required checks are green
+#   tools/new-feature.sh finish [--dry-run]    check, push, open the pull request, and say how it gets into main
 # --dry-run changes nothing and needs no network.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,6 +12,15 @@ start() {
   [ -z "$(git status --porcelain)" ] || stop "There are changes that are not committed."
   git fetch origin main
   git switch --no-track -c "feature/$1" origin/main
+}
+
+# main gets exactly these commits, so their names become public.
+check_names() {
+  local me strangers
+  me="$(git config user.name) <$(git config user.email)>"
+  strangers=$(git log --format='%h %an <%ae>%n%h %cn <%ce>' origin/main..HEAD |
+    while read -r commit who; do [ "$who" = "$me" ] || echo "  $commit $who"; done | sort -u)
+  [ -z "$strangers" ] || stop "These commits are not by $me, as your git settings say:"$'\n'"$strangers"
 }
 
 check() {
@@ -55,16 +64,18 @@ FORM
 }
 
 finish() {
-  local dry=${1:-} branch title hook
+  local dry=${1:-} branch title hook next
   [ -z "$dry" ] || [ "$dry" = --dry-run ] || stop "Unknown: $dry"
   branch=$(git branch --show-current)
   [[ $branch == feature/* ]] || stop "This is not a feature branch. Begin with: tools/new-feature.sh start short-name"
   [ -z "$(git status --porcelain)" ] || stop "There are changes that are not committed."
   [ -n "$dry" ] || git fetch origin main
   [ -n "$(git log -1 --format=%h origin/main..HEAD)" ] || stop "Nothing is new on this branch."
-  git merge-tree --write-tree origin/main HEAD > /dev/null || stop "main has changed in the same places. Run: git rebase origin/main"
+  git merge-base --is-ancestor origin/main HEAD || stop "main has moved on. Run: git rebase origin/main"
+  check_names
   check
   title=$(git log --reverse --format=%s origin/main..HEAD | sed -n 1p)
+  next="Next: wait until all required checks are green, then run: git push origin $branch:main"
 
   if [ -n "$dry" ]; then
     # A pre-push hook of your own, asked without a push.
@@ -72,12 +83,12 @@ finish() {
     if [ -x "$hook" ]; then
       "$hook" origin dry-run <<< "refs/heads/$branch $(git rev-parse HEAD) refs/heads/$branch 0000000000000000000000000000000000000000"
     fi
-    printf '\nWould push %s and open this pull request:\n\n%s\n\n%s\n' "$branch" "$title" "$(form)"
+    printf '\nWould push %s and open this pull request:\n\n%s\n\n%s\n\n%s\n' "$branch" "$title" "$(form)" "$next"
     return
   fi
   git push -u origin "$branch"
   gh pr view "$branch" > /dev/null 2>&1 || gh pr create --base main --head "$branch" --title "$title" --body "$(form)"
-  gh pr merge "$branch" --auto --squash
+  echo "$next"
 }
 
 case ${1:-} in

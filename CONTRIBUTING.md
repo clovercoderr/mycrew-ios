@@ -6,9 +6,18 @@ One feature or fix is one small pull request.
 2. `tools/new-feature.sh start short-name` makes a branch from the newest `main`.
 3. Make the change. Add a test when there is new logic, and one line under "Next" in [CHANGELOG.md](CHANGELOG.md).
 4. `git commit`, with a title that says what is better now.
-5. `tools/new-feature.sh finish` checks, pushes, opens the pull request and merges it once all required checks are green. With `--dry-run` it only shows what it would do.
+5. `tools/new-feature.sh finish` checks, pushes and opens the pull request. With `--dry-run` it only shows what it would do.
+6. Wait until all required checks are green. Then move `main` forward to exactly these commits:
 
-Without write access: fork, make a branch, and open the pull request by hand.
+   ```
+   git push origin feature/short-name:main
+   ```
+
+   GitHub marks the pull request as merged by itself. When `main` has moved on in the meantime, run `git rebase origin/main`, push the branch again and wait for the checks once more.
+
+We do not use the merge button for our own branches. It would write a new commit with the name of the account that presses it. `finish` stops when a commit has another author or committer than your git settings say.
+
+Without write access: fork, make a branch, and open the pull request by hand. Those pull requests, and the ones from Dependabot, are squashed into one commit.
 
 ## Rules
 
@@ -23,9 +32,9 @@ Without write access: fork, make a branch, and open the pull request by hand.
 | Check | What it looks at |
 |---|---|
 | Style | SwiftLint, shell scripts, workflows, and that the pretend server starts |
-| App tests | Build, unit tests and the main path on iPhone and iPad |
-| Shaky tests | The other screen tests. They may fail and do not block |
-| CodeQL, Semgrep | Holes in Swift, Python and the workflows |
+| App tests | Build, unit tests and the main path on iPhone and iPad. The same jobs then run the other screen tests: when those fail there is a warning, but nothing is blocked |
+| CodeQL analysis, Semgrep | Holes in Swift, Python and the workflows |
+| CodeQL | The result of the analysis, posted by GitHub itself: nothing serious is new |
 | Secrets | Passwords and keys in the whole history |
 | Dependencies | Known holes in what we use |
 | Workflow security | The workflows themselves |
@@ -35,7 +44,7 @@ Changes in text files only do not start the simulators.
 
 ## A release
 
-Raise `CURRENT_PROJECT_VERSION` in `Config/App.xcconfig`, rename "Next" in the changelog to `v0.1-build4` with the date, and merge. Then:
+Raise `CURRENT_PROJECT_VERSION` in `Config/App.xcconfig`, rename "Next" in the changelog to `v0.1-build4` with the date, and bring that into `main` like a feature. Then:
 
 ```
 git tag v0.1-build4 origin/main && git push origin v0.1-build4

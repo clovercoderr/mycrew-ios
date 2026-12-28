@@ -16,8 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Not just "CodeQL": that is the name of the result GitHub itself posts on a pull request.
   codeql:
-    name: CodeQL
+    name: CodeQL analysis
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -45,9 +46,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0 # main can move by several commits at once
           persist-credentials: false
       - id: look
+        env:
+          BEFORE: ${{ github.event.before }}
         run: .github/code-changed.sh | tee -a "$GITHUB_OUTPUT"
 
   # Not a required check: CodeQL cannot follow a build with Xcode 27 (its changelog for 2.27.3), so this
