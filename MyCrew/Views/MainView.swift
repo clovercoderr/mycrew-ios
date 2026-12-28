@@ -134,6 +134,13 @@ private struct DrawerLayout<Detail: View>: View {
                 WorkerPage(worker: worker).id(worker).transition(isStill ? .opacity : .move(edge: .trailing))
             }
         }
+        .overlay {
+            if UIDevice.isPhone, let file = app.shownFile {
+                FilePage(first: file, place: .phone).id(file)
+                    .background { EscapeKey(act: app.stepBack).accessibilityHidden(true) }
+                    .transition(isStill ? .opacity : .move(edge: .trailing))
+            }
+        }
         .animation(Motion.drawer, value: app.showsDrawer)
         .onChange(of: app.showsDrawer) {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)

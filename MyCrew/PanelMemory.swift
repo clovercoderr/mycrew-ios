@@ -2,7 +2,7 @@ import Foundation
 
 /// What the panel on the right can show.
 enum PanelTab: String, Codable, CaseIterable, Hashable {
-    case crew
+    case crew, files, changes
 }
 
 /// How a chat's panel was left. Each chat has its own.

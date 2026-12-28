@@ -39,6 +39,9 @@ public enum Contract {
         case fileText = "GET /api/file-read"
         case fileOriginal = "GET /api/file-download"
         case fileKinds = "POST /api/file-kinds"
+        case editedFiles = "GET /api/project/session-files"
+        case fileChange = "GET /api/project/session-file-diff"
+        case projectTree = "GET /api/project/tree"
         case questions = "GET /api/ask-question/pending"
         case answer = "POST /api/ask-question/{ask_id}/answer"
         case dismissQuestion = "POST /api/ask-question/dismiss"
@@ -160,6 +163,20 @@ public enum Contract {
     enum FileChange: String, CaseIterable {
         case list = "file_changes"
         case path, before, after
+    }
+
+    /// The files a chat changed, and one of them before and after (`FileChange`).
+    // @source dashboard/session_files.py
+    enum EditedFile: String, CaseIterable {
+        case slot, files, path, exists, available
+        case date = "ts"
+    }
+
+    /// One folder of a project.
+    // @source dashboard/file_api/project_tree.py
+    enum ProjectTree: String, CaseIterable {
+        case shallow, path, paths, directories
+        case folder = "dir"
     }
 
     // @source dashboard/handlers/sessions_parts/message_search.py

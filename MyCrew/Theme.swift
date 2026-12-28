@@ -86,6 +86,8 @@ struct TextStyle {
     static let panelTitle = TextStyle(size: 14, line: 20, weight: 600, relative: .subheadline)
     static let panelText = TextStyle(size: 13, line: 19, weight: 400, relative: .subheadline)
     static let panelNote = TextStyle(size: 12, line: 17, weight: 400, relative: .footnote)
+    static let fileName = TextStyle(size: 13, line: 18, weight: 500, relative: .subheadline)
+    static let fileFolder = TextStyle(size: 11, line: 15, weight: 400, relative: .caption)
     static let new = TextStyle(size: 12, line: 18, weight: 600, relative: .footnote)
     static let search = TextStyle(size: 13, line: 20, weight: 400, relative: .subheadline)
     static let code = TextStyle(size: 12, line: 20, weight: 400, relative: .footnote, isMono: true)

@@ -51,6 +51,8 @@ final class AppModel: ObservableObject {
     @Published private var panels: [String: PanelMemory] = [:]
     /// The worker whose chat is open in the panel, or over the whole screen on iPhone.
     @Published var shownWorker: String?
+    /// The file that is open in the panel, or over the whole screen on iPhone.
+    @Published var shownFile: FilePath?
     /// Put away by the person until they bring it back, also after a restart.
     @Published var hidesSidebar = UserDefaults.standard.bool(forKey: Preference.hidesSidebar) {
         didSet { UserDefaults.standard.set(hidesSidebar, forKey: Preference.hidesSidebar) }
@@ -60,6 +62,7 @@ final class AppModel: ObservableObject {
     @Published var openedFile: FilePath?
 
     private var open: [String: ChatModel] = [:]
+    private var files: [String: FilesModel] = [:]
     private var live: Task<Void, Never>?
     private var offline: Task<Void, Never>?
     private var chatsRevision = 0
@@ -107,7 +110,7 @@ final class AppModel: ObservableObject {
     }
 
     func show(_ new: Place) {
-        if new != place { shownWorker = nil }
+        if new != place { (shownWorker, shownFile) = (nil, nil) }
         place = new
         (showsDrawer, showsPanel) = (false, false)
         markSeen()
@@ -126,7 +129,8 @@ final class AppModel: ObservableObject {
 
     var isPanelOpen: Bool { openChat.map { hasSidebar ? panels[$0]?.isOpen == true : showsPanel } ?? false }
     var panelWidth: Double? { openChat.flatMap { panels[$0]?.width } ?? UserDefaults.standard.object(forKey: Preference.panelWidth) as? Double }
-    var panelTab: PanelTab { openChat.flatMap { panels[$0]?.tab } ?? .crew }
+    /// Until somebody chooses: who works, and without workers the files.
+    var panelTab: PanelTab { openChat.map { panels[$0]?.tab ?? (chats.crew(of: $0).active.isEmpty ? .files : .crew) } ?? .crew }
 
     func togglePanel() { if isPanelOpen { closePanel() } else { openPanel() } }
 
@@ -140,18 +144,20 @@ final class AppModel: ObservableObject {
 
     func closePanel() {
         if hasSidebar { change { $0.isOpen = false } }
-        (showsPanel, shownWorker) = (false, nil)
+        (showsPanel, shownWorker, shownFile) = (false, nil, nil)
     }
 
-    /// The Escape key: a worker's chat first, then the panel or the drawer over the chat.
+    /// The Escape key: a worker's chat or a file first, then the panel or the drawer over the chat.
     func stepBack() {
-        if shownWorker != nil { shownWorker = nil } else if showsPanel { closePanel() } else if !hasSidebar { showsDrawer = false }
+        if shownWorker != nil || shownFile != nil { (shownWorker, shownFile) = (nil, nil) } else if showsPanel { closePanel() } else if !hasSidebar { showsDrawer = false }
     }
 
     func choose(_ tab: PanelTab) {
-        shownWorker = nil
-        change { $0.tab = tab }
+        (shownWorker, shownFile) = (nil, nil)
+        withAnimation(Motion.tab) { change { $0.tab = tab } }
     }
+
+    func openInPanel(_ file: FilePath) { withAnimation(UIDevice.isPhone ? Motion.drawer : Motion.step) { shownFile = file } }
 
     /// nil is the standard width.
     func setPanelWidth(_ width: Double?) {
@@ -183,6 +189,13 @@ final class AppModel: ObservableObject {
         if let model = open[id] { return model }
         let model = ChatModel(id: id, app: self)
         open[id] = model
+        return model
+    }
+
+    func files(of chat: String) -> FilesModel {
+        if let model = files[chat] { return model }
+        let model = FilesModel(chat: chat, app: self)
+        files[chat] = model
         return model
     }
 
@@ -263,9 +276,9 @@ final class AppModel: ObservableObject {
     }
 
     private func forgetContent() {
-        open = [:]
+        (open, files) = ([:], [:])
         (chats, bots, questions, panels) = ([], [], [], [:])
-        (showsPanel, shownWorker) = (false, nil)
+        (showsPanel, shownWorker, shownFile) = (false, nil, nil)
         (list, place, showsDrawer, hasLoaded, listFailed) = (.sessions, .new, true, false, false)
     }
 

@@ -68,6 +68,37 @@ final class GatewayTests: XCTestCase {
         XCTAssertEqual(chats.crew(of: try id("Plan the party")).active.count, 3, "the list of chats knows the open ones")
     }
 
+    /// What the agent changed in a chat, the lines of it, and the folders of the project.
+    func testProjectFiles() async throws {
+        try await gateway.connect(link(), pass: nil)
+        let chats = try await gateway.chats()
+        let page = try XCTUnwrap(chats.first { $0.title == "Update the recipe page" }), garden = try XCTUnwrap(chats.first { $0.title == "Plan the garden" })
+        let project = try XCTUnwrap(page.project)
+        let files = try await gateway.editedFiles(of: page.id)
+        XCTAssertEqual(files.map(\.path).map { String($0.dropFirst(project.count + 1)) }, ["pages/recipes.css", "pages/recipes.html", "notes/pictures.md", "pages/old.html", "packed.js"])
+        XCTAssertEqual(files.map(\.exists), [true, true, true, false, true])
+        XCTAssertEqual(try XCTUnwrap(files[0].date).timeIntervalSinceNow, -120, accuracy: 3600)
+        let none = try await gateway.editedFiles(of: garden.id)
+        XCTAssertEqual(none, [])
+
+        let css = try await gateway.change(of: files[0].path, in: page.id), gone = try await gateway.change(of: files[3].path, in: page.id)
+        XCTAssertEqual([css?.removed, css?.added], [1, 2])
+        XCTAssertEqual([gone?.removed, gone?.added], [2, 0])
+        let hidden = try await gateway.change(of: files[4].path, in: page.id), foreign = try await gateway.change(of: files[0].path, in: garden.id)
+        XCTAssertNil(hidden, "the Mac no longer has the older text")
+        XCTAssertNil(foreign, "another chat did not edit it")
+
+        let top = try await gateway.folder("", of: project), pages = try await gateway.folder("pages", of: project)
+        XCTAssertEqual(top.folders, ["notes", "pages", "shots"])
+        XCTAssertTrue(top.files.contains("plan.md"))
+        XCTAssertEqual(pages, try ProjectFolder(JSON(data: Data(#"{"paths":["pages/search.html","pages/recipes.html","pages/recipes.css","pages/a/b.css","x.md"],"directories":[]}"#.utf8)), folder: "pages"))
+        XCTAssertEqual(pages.files, ["recipes.css", "recipes.html", "search.html"])
+        do {
+            _ = try await gateway.folder("", of: "/Users/alex/other")
+            XCTFail("a folder that is no project")
+        } catch CrewError.refused(let status, _, _) { XCTAssertEqual(status, 403) }
+    }
+
     // MARK: Sign-in
 
     func testConnectAndRead() async throws {

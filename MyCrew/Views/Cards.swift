@@ -59,6 +59,8 @@ struct ApprovalCard: View {
         .zoomPadding([.horizontal, .bottom], 14)
         .zoomFrame(maxWidth: .infinity, alignment: .leading)
         .approvalGlass()
+        // A group of its own. Otherwise the button sometimes gets the whole card as its place after a panel closed over it.
+        .accessibilityElement(children: .contain)
         .overlay { RoundedRectangle(cornerRadius: Radius.card).strokeBorder(theme.warn.opacity(0.55)).allowsHitTesting(false) }
         .sheet(isPresented: $showsAll) { SheetPage(title: "", copy: request.command) { CodeLines(lines: request.command.components(separatedBy: "\n")) }.themed(theme) }
         .onAppear {

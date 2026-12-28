@@ -1,10 +1,15 @@
 import CrewKit
 import QuickLook
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// A file from the Mac over the whole screen. A link in it opens the next file on top.
+/// A file from the Mac. A link in it opens the next file on top.
 struct FilePage: View {
+    /// Over the whole screen, inside the panel, or over the panel of an iPhone.
+    enum Place { case cover, panel, phone }
+
     let first: FilePath
+    var place = Place.cover
     @ViewState private var files: [FilePath] = []
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -12,25 +17,40 @@ struct FilePage: View {
 
     var body: some View {
         let file = files.last ?? first
-        FileView(file: file, isFirst: files.isEmpty) { if files.isEmpty { dismiss() } else { files.removeLast() } }
+        FileView(file: file, place: place, isFirst: files.isEmpty, back: back)
             .id("\(files.count) \(file.path)")
             .environment(\.openURL, OpenURLAction { url in
                 guard let next = FilePath(url: url) else { return url.mayOpen ? .systemAction : .discarded }
                 files.append(next.resolved(in: file.folder))
                 return .handled
             })
-            .environment(\.loadsPictures, false)
-            .background(theme.bg.ignoresSafeArea())
+            .environment(\.pictureFolder, file.folder)
+            .background { if place == .panel { theme.bg } else { theme.bg.ignoresSafeArea() } }
+            .overlay(alignment: .leading) {
+                if place == .phone {
+                    Color.clear.contentShape(.rect).zoomFrame(width: 16).accessibilityHidden(true)
+                        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.predictedEndTranslation.width > 100 { back() } })
+                }
+            }
+            .accessibilityAction(.escape, back)
+    }
+
+    private func back() {
+        if !files.isEmpty { files.removeLast() } else if place == .cover { dismiss() } else {
+            withAnimation(place == .phone ? Motion.drawer : Motion.step) { app.shownFile = nil }
+        }
     }
 }
 
 private struct FileView: View {
     let file: FilePath
+    let place: FilePage.Place
     let isFirst: Bool
     let back: () -> Void
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.zoom) private var zoom
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ViewState private var state = Phase.loading
     /// The file on this device, under its own name, for sharing and Quick Look.
     @ViewState private var copy: URL?
@@ -38,27 +58,34 @@ private struct FileView: View {
     private enum Phase {
         case loading
         case text(String, isMarkdown: Bool, note: Text?)
-        case picture(UIImage), other(URL)
+        case picture(UIImage), other(URL), noPreview
         case trouble(LocalizedStringKey, canRetry: Bool)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                if isFirst { FloatingButton("Close", "x", act: back) } else { FloatingButton("Back", "chevron-left", act: back) }
-                TitleCapsule(title: Text(verbatim: file.name))
-                Spacer(minLength: 0)
-                if let copy {
-                    ShareLink(item: copy) {
-                        Image(systemName: "square.and.arrow.up").font(.system(size: 17 * zoom, weight: .medium)).foregroundStyle(theme.textStrong)
-                            .zoomFrame(width: Size.tap, height: Size.tap).contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glass(.circle, isInteractive: true)
-                    .accessibilityLabel("Share")
+            if place == .panel {
+                PanelBar(back: isFirst ? "Files" : "Back", spokenBack: isFirst ? "Back to Files" : "Back", act: back) {
+                    Text(verbatim: file.name).style(.rowTitle).foregroundStyle(theme.textStrong).lineLimit(1).truncationMode(.middle)
+                        .zoomPadding(.leading, 4)
+                        .zoomFrame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                    if let copy { ShareLink(item: copy) { Icon("share", 16).foregroundStyle(theme.muted) }.buttonStyle(IconButton()).accessibilityLabel("Share") }
                 }
+            } else {
+                HStack(spacing: 8) {
+                    if place == .cover, isFirst { FloatingButton("Close", "x", act: back) } else { FloatingButton(isFirst ? "Back to Files" : "Back", "chevron-left", act: back) }
+                    TitleCapsule(title: Text(verbatim: file.name))
+                    Spacer(minLength: 0)
+                    if let copy {
+                        ShareLink(item: copy) { Icon("share", 18).foregroundStyle(theme.textStrong).zoomFrame(width: Size.tap, height: Size.tap).contentShape(.circle) }
+                            .buttonStyle(.plain)
+                            .glass(.circle, isInteractive: true)
+                            .accessibilityLabel("Share")
+                    }
+                }
+                .zoomPadding(12)
             }
-            .zoomPadding(12)
             content.zoomFrame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .task { await load() }
@@ -73,17 +100,29 @@ private struct FileView: View {
             Hint(title: sentence, action: canRetry ? "Try again" : nil) { Task { await load() } }
         case .picture(let image): ZoomView(image: image).ignoresSafeArea(edges: .bottom).accessibilityLabel(Text(verbatim: file.name))
         case .other(let url): QuickLookView(url: url).ignoresSafeArea(edges: .bottom)
+        case .noPreview:
+            VStack(spacing: 6) {
+                Icon("file-text", 24).foregroundStyle(theme.muted).zoomPadding(.bottom, 6)
+                Text(verbatim: file.name).style(.panelTitle).foregroundStyle(theme.textStrong)
+                Text("No preview for this file").style(.panelText).foregroundStyle(theme.muted)
+                if let copy { ShareLink(item: copy) { Text("Share") }.buttonStyle(CrewButton(.quiet)).zoomPadding(.top, 8).accessibilityIdentifier("share instead") }
+            }
+            .multilineTextAlignment(.center)
+            .zoomPadding(24)
         case .text(let text, let isMarkdown, let note):
             VStack(spacing: 0) {
-                if let note { note.style(.note).foregroundStyle(theme.muted).zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.bottom, 8) }
+                if let note { note.style(.note).foregroundStyle(theme.muted).zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.vertical, 8) }
                 if isMarkdown {
                     ScrollView {
                         MarkdownText(text: text)
                             .textSelection(.enabled)
-                            .zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.vertical, 8)
+                            .zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.vertical, place == .panel ? 14 : 8)
                             .zoomFrame(maxWidth: Size.reading).zoomFrame(maxWidth: .infinity)
                     }
-                } else { TextFileView(text: text, line: file.line).ignoresSafeArea(edges: .bottom) }
+                } else {
+                    // Drawn again when the text gets another size or colour.
+                    TextFileView(text: text, line: file.line).id("\(zoom) \(typeSize) \(theme.isDark)").ignoresSafeArea(edges: .bottom)
+                }
             }
         }
     }
@@ -117,7 +156,9 @@ private struct FileView: View {
             let data = file.kind == .picture || file.kind == .document ? try await app.gateway.picture(at: file) : try await app.gateway.original(of: file)
             guard let url = save(data) else { throw CocoaError(.fileWriteUnknown) }
             copy = url
-            if file.kind == .picture, let image = UIImage(data: data) { state = .picture(image) } else { state = .other(url) }
+            if file.kind == .picture, let image = UIImage(data: data) { state = .picture(image) } else { // iOS takes archives for something it can show, and then shows an empty page.
+                let isArchive = UTType(filenameExtension: url.pathExtension)?.conforms(to: .archive) == true
+                state = !isArchive && QLPreviewController.canPreview(url as NSURL) ? .other(url) : .noPreview }
         }
     }
 
@@ -130,46 +171,116 @@ private struct FileView: View {
 
 // MARK: Views from UIKit
 
-/// Code and plain text. A text view stays quick with long files and can be searched.
+/// Code and plain text with line numbers. Long lines go on sideways, the numbers stay.
+/// A text view stays quick with long files and can be searched.
 private struct TextFileView: UIViewRepresentable {
     let text: String
     let line: Int?
     @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .footnote) private var standard: CGFloat = 12
     @Environment(\.zoom) private var zoom
-    private var size: CGFloat { standard * zoom }
 
-    func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
-        (view.isEditable, view.backgroundColor, view.isFindInteractionEnabled) = (false, .clear, true)
-        view.textContainerInset = UIEdgeInsets(top: 8, left: 11, bottom: 40, right: 11)
-        view.accessibilityIdentifier = "file text"
-        let lines = NSMutableParagraphStyle()
-        lines.lineSpacing = 4
-        // A line that wraps is set in, so the next line of code can be told apart.
-        lines.headIndent = size * 1.2
-        let whole = NSMutableAttributedString(string: text, attributes: [.font: TextStyle.code.uiFont(size), .foregroundColor: UIColor(theme.text), .paragraphStyle: lines])
-        var place: NSRange?
-        if let line, let range = Self.range(of: line, in: text) {
-            whole.addAttribute(.backgroundColor, value: UIColor(theme.accentSubtle), range: range)
-            place = range
+    func makeUIView(context: Context) -> Page { Page(text, line: line, size: standard * zoom, theme: theme) }
+    func updateUIView(_ view: Page, context: Context) {}
+
+    final class Page: UIView, UITextViewDelegate {
+        private let sideways = UIScrollView(), code = UITextView(usingTextLayoutManager: false), numbers = Numbers()
+        private let wanted: CGFloat
+        private var target: NSRange?
+
+        init(_ text: String, line: Int?, size: CGFloat, theme: Palette) {
+            let font = TextStyle.code.uiFont(size), height = (size * 20 / 12).rounded()
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            let longest = lines.max { $0.utf8.count < $1.utf8.count } ?? ""
+            // shortcut: a line this long is a packed file nobody reads, and one endless text line is slow. It wraps, without numbers.
+            let wraps = longest.utf8.count > 2000
+            wanted = wraps ? 0 : ceil((String(longest).replacing("\t", with: "    ") as NSString).size(withAttributes: [.font: font]).width) + 40
+            super.init(frame: .zero)
+
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineSpacing = max(height - font.lineHeight, 0)
+            paragraph.defaultTabInterval = ("    " as NSString).size(withAttributes: [.font: font]).width
+            paragraph.tabStops = []
+            let whole = NSMutableAttributedString(string: text, attributes: [
+                .font: font, .foregroundColor: UIColor(theme.text), .paragraphStyle: paragraph])
+            if let line, let range = Self.range(of: line, in: text) {
+                whole.addAttribute(.backgroundColor, value: UIColor(theme.accentSubtle), range: range)
+                target = range
+            }
+            (code.isEditable, code.backgroundColor, code.isFindInteractionEnabled, code.delegate) = (false, .clear, true, self)
+            code.textContainerInset = UIEdgeInsets(top: 8, left: wraps ? 11 : 5, bottom: 40, right: 11)
+            code.accessibilityIdentifier = "file text"
+            code.attributedText = whole
+            sideways.addSubview(code)
+            sideways.contentInsetAdjustmentBehavior = .never
+            sideways.isDirectionalLockEnabled = true
+            addSubview(sideways)
+            guard !wraps else { return }
+            (numbers.count, numbers.font, numbers.height, numbers.color) = (lines.count, font, height, UIColor(theme.muted))
+            (numbers.backgroundColor, numbers.isAccessibilityElement) = (.clear, false)
+            numbers.frame.size.width = ("\(max(lines.count, 99))" as NSString).size(withAttributes: [.font: font]).width + 20
+            addSubview(numbers)
         }
-        view.attributedText = whole
-        if let place { Task { view.scrollRangeToVisible(NSRange(location: min(place.location + 600, whole.length), length: 0)); view.scrollRangeToVisible(place) } }
-        return view
+
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let left = numbers.frame.width
+            numbers.frame = CGRect(x: 0, y: 0, width: left, height: bounds.height)
+            sideways.frame = CGRect(x: left, y: 0, width: max(bounds.width - left, 0), height: bounds.height)
+            code.frame = CGRect(x: 0, y: 0, width: max(wanted, sideways.bounds.width), height: bounds.height)
+            sideways.contentSize = code.frame.size
+            // The numbers stand where the text view really puts its lines.
+            if numbers.count > 2, code.textStorage.length > 1, let second = Self.range(of: 2, in: code.text) {
+                func top(_ letter: Int) -> CGFloat { code.layoutManager.lineFragmentRect(forGlyphAt: code.layoutManager.glyphIndexForCharacter(at: letter), effectiveRange: nil).minY }
+                numbers.height = top(second.location) - top(0)
+            }
+            guard let target, bounds.height > 0 else { return }
+            self.target = nil
+            Task {
+                code.scrollRangeToVisible(NSRange(location: min(target.location + 600, code.textStorage.length), length: 0))
+                code.scrollRangeToVisible(target)
+            }
+        }
+
+        func scrollViewDidScroll(_ view: UIScrollView) {
+            numbers.top = 8 - code.contentOffset.y
+            numbers.setNeedsDisplay()
+        }
+
+        private static func range(of line: Int, in text: String) -> NSRange? {
+            let all = text as NSString
+            var start = 0
+            for _ in 1..<max(line, 1) {
+                let end = NSMaxRange(all.lineRange(for: NSRange(location: start, length: 0)))
+                guard end > start, end < all.length else { return nil }
+                start = end
+            }
+            return all.lineRange(for: NSRange(location: start, length: 0))
+        }
     }
 
-    func updateUIView(_ view: UITextView, context: Context) {}
+    /// Only the numbers on screen are drawn.
+    final class Numbers: UIView {
+        var count = 0, font = UIFont.systemFont(ofSize: 12), height: CGFloat = 20, color = UIColor.gray, top: CGFloat = 8
 
-    static func range(of line: Int, in text: String) -> NSRange? {
-        let all = text as NSString
-        var start = 0
-        for _ in 1..<max(line, 1) {
-            let end = NSMaxRange(all.lineRange(for: NSRange(location: start, length: 0)))
-            guard end > start, end < all.length else { return nil }
-            start = end
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            contentMode = .redraw
         }
-        return all.lineRange(for: NSRange(location: start, length: 0))
+
+        required init?(coder: NSCoder) { nil }
+
+        override func draw(_ rect: CGRect) {
+            let first = max(Int(-top / height), 0), last = min(first + Int(bounds.height / height) + 2, count)
+            guard first < last else { return }
+            for line in first..<last {
+                let text = "\(line + 1)" as NSString, look: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+                let size = text.size(withAttributes: look)
+                text.draw(at: CGPoint(x: bounds.width - 10 - size.width, y: top + CGFloat(line) * height), withAttributes: look)
+            }
+        }
     }
 }
 

@@ -160,10 +160,12 @@ struct FileChangeView: View {
     }
 }
 
-private struct DiffLines: View {
+struct DiffLines: View {
     let lines: [FileChange.Line]
     @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .footnote) private var number: CGFloat = 26
+    /// Short lines are coloured up to the edge, long ones go on sideways.
+    @ViewState private var width: CGFloat = 0
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -178,14 +180,16 @@ private struct DiffLines: View {
                     .style(.code)
                     .foregroundStyle(color)
                     .zoomPadding(.horizontal, 10)
-                    .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(line.kind == .added ? theme.diffAddBg : line.kind == .removed ? theme.diffDelBg : .clear)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("\(line.kind == .added ? Text("Added:") : line.kind == .removed ? Text("Removed:") : Text(verbatim: "")) \(Text(verbatim: line.text))" as LocalizedStringKey))
                 }
             }
+            .frame(minWidth: width, alignment: .leading)
+            .fixedSize()
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

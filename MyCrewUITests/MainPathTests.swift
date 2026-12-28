@@ -9,7 +9,8 @@ final class MainPathTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
+        // An iPad upright: TEST_RUNNER_UPRIGHT=1 xcodebuild …
+        XCUIDevice.shared.orientation = isPad && ProcessInfo.processInfo.environment["UPRIGHT"] == nil ? .landscapeLeft : .portrait
         XCUIDevice.shared.appearance = .light
     }
 
@@ -372,8 +373,89 @@ final class MainPathTests: XCTestCase {
         tap(text("Update the recipe page"))
         XCTAssertTrue(open.waitForExistence(timeout: 30), "a panel never opens by itself")
         tap(open)
+        XCTAssertTrue(app.buttons["Files"].firstMatch.isSelected, "nobody works here, so the files come first")
+        tap(app.buttons["Crew"])
         see("No crew at work")
         shot("crew-empty")
+    }
+
+    /// The files of a chat: what the agent edited, the whole project, a file in the panel, and the lines that changed.
+    func testFilesPanel() async throws {
+        connect()
+        tap(text("Update the recipe page"))
+        tap(app.buttons["Open side panel"])
+        let edited = app.buttons.matching(identifier: "edited file")
+        XCTAssertTrue(edited.firstMatch.waitForExistence(timeout: 30))
+        let labels = edited.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels.count, 5)
+        XCTAssertTrue(labels[0].contains("recipes.css") && labels[0].contains("pages"), labels[0])
+        XCTAssertTrue(labels[3].contains("Deleted"))
+        XCTAssertFalse(edited.element(boundBy: 3).isEnabled)
+        shot("files")
+
+        tap(edited.firstMatch)
+        let back = app.buttons["Back to Files"].firstMatch, code = app.textViews["file text"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 30))
+        XCTAssertTrue(code.waitForExistence(timeout: 30))
+        XCTAssertTrue((code.value as? String ?? "").contains("border-radius"))
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 30))
+        shot("files-code")
+        code.swipeUp(velocity: .slow)
+        shot("files-code-scrolled")
+        tap(back)
+        tap(edited.element(boundBy: 2))
+        see("Twelve pictures in")
+        XCTAssertTrue(app.buttons["picture"].waitForExistence(timeout: 30), "a picture beside the file")
+        shot("files-md")
+        tap(back)
+
+        tap(app.buttons["Browse"])
+        tap(app.buttons["pages"])
+        let search = app.buttons["search.html"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        shot("files-browse")
+        tap(app.buttons["pages"])
+        XCTAssertTrue(search.waitForNonExistence(timeout: 10))
+        tap(app.buttons["backup.zip"])
+        see("No preview for this file")
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 30))
+        shot("files-zip")
+        tap(back)
+
+        tap(app.buttons["Changes"])
+        let changed = app.buttons.matching(identifier: "changed file")
+        see("Added:   border-radius: 16px;")
+        XCTAssertEqual(changed.count, 5)
+        XCTAssertTrue(changed.firstMatch.label.contains("1 line removed, 2 added"), changed.firstMatch.label)
+        shot("changes")
+        tap(changed.element(boundBy: 4))
+        see("This change can't be shown")
+        XCTAssertFalse(text("Added:   border-radius: 16px;").exists, "one stands open at a time")
+        shot("changes-hidden")
+    }
+
+    /// Nothing there, and an answer that does not come.
+    func testFilesPanelWithoutFiles() async throws {
+        connect()
+        tap(text("Plan the garden"))
+        tap(app.buttons["Open side panel"])
+        see("No files edited in this chat yet")
+        shot("files-empty")
+        tap(app.buttons["Browse the project folder"])
+        see("No project directory is set for this chat")
+        tap(app.buttons["Changes"])
+        see("No changes yet")
+        if app.buttons["Close side panel"].exists { tap(app.buttons["Close side panel"]) }
+        openLists()
+        tap(text("Update the recipe page"))
+        try await control("no-tree")
+        tap(app.buttons["Open side panel"])
+        tap(app.buttons["Browse"])
+        see("Couldn't load this")
+        shot("files-failed")
+        try await control("no-tree?on=0")
+        tap(app.buttons["Try again"])
+        see("plan.md")
     }
 
     /// Where the panel stands, how wide it is, and what it remembers.
@@ -592,8 +674,13 @@ final class MainPathTests: XCTestCase {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
                 XCTAssertTrue(app.buttons["Bots"].waitForNonExistence(timeout: 10))
             }
-            openLists()
         }
+        // Without `tap`, which waits: the first touch has to do it.
+        app.buttons["Open side panel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Changes"].waitForExistence(timeout: 10), "the panel opens over a scrolled chat")
+        app.buttons["Close side panel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Changes"].waitForNonExistence(timeout: 10))
+        openLists()
         app.buttons["Settings"].firstMatch.tap()
         tap(text("Same as Kiro Crew"))
         XCTAssertTrue(app.buttons["Dracula"].waitForExistence(timeout: 30))
@@ -848,6 +935,32 @@ final class MainPathTests: XCTestCase {
         see("MyCrew needs an update")
         see("Update the recipe page")
         shot("needs-update")
+    }
+
+    func testGermanPanelWithLargeTextInTheDark() async throws {
+        XCUIDevice.shared.appearance = .dark
+        launch(codes: [link()], language: "de", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        tap(app.buttons["QR-Code scannen"])
+        tap(text("Plan the party"))
+        try await control("worker-asks")
+        tap(app.buttons["Seitenpanel öffnen"])
+        see("Braucht Freigabe")
+        shot("german-crew")
+        tap(app.buttons["Dateien"])
+        see("In diesem Chat wurden noch keine Dateien bearbeitet")
+        if app.buttons["Seitenpanel schließen"].exists { tap(app.buttons["Seitenpanel schließen"]) }
+        if app.buttons["Seitenleiste einblenden"].exists { tap(app.buttons["Seitenleiste einblenden"]) }
+        tap(text("Update the recipe page"))
+        tap(app.buttons["Seitenpanel öffnen"])
+        see("Gelöscht")
+        shot("german-files")
+        tap(app.buttons.matching(identifier: "edited file").firstMatch)
+        XCTAssertTrue(app.textViews["file text"].firstMatch.waitForExistence(timeout: 30))
+        shot("german-code")
+        tap(app.buttons["Zurück zu Dateien"])
+        tap(app.buttons["Änderungen"])
+        see("Hinzugefügt:")
+        shot("german-changes")
     }
 
     func testGermanWithLargeTextInTheDark() async throws {

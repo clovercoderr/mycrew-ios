@@ -146,15 +146,16 @@ extension ChatSummary {
     var shownTitle: Text { title.isEmpty ? Text("New session") : Text(verbatim: title) }
 }
 
-/// Six rows without words, after a moment.
+/// Some rows without words, after a moment.
 struct LoadingRows: View {
     var height: CGFloat = 64
+    var count = 6
     @Environment(\.theme) private var theme
     @ViewState private var isShown = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<6, id: \.self) { row in
+            ForEach(0..<count, id: \.self) { row in
                 VStack(alignment: .leading, spacing: 8) {
                     Capsule().zoomFrame(width: 120 + CGFloat(row * 37 % 60), height: 9)
                     Capsule().zoomFrame(width: 170, height: 7).opacity(0.6)

@@ -126,6 +126,9 @@ What differs once a proxy is in between:
 | `POST /api/chat/slots/{slot}/stop` | Stop | Tested on an idle chat |
 | `POST /api/chat/slots/{slot}/approve` | Allow or deny | Refusal of an unknown chat tested |
 | `POST /api/upload/file` | Attach a file, field `file` | Tested |
+| `GET /api/project/session-files?slot=` | The files a chat edited, newest first: `path`, `ts`, `exists` | Tested, empty |
+| `GET /api/project/session-file-diff?slot=&path=` | One of them before and after. `available: false` while the turn still runs or when the Mac no longer has the older text, 404 `not_edited` for any other file | Built |
+| `GET /api/project/tree?shallow=1&path=&dir=` | One folder of a project the server knows, 403 for any other. All names start at the project | Tested |
 | `GET /api/ask-question/pending` | Open questions | Tested, empty |
 | `POST /api/ask-question/{ask_id}/answer`, `/api/ask-question/dismiss` | Answer or close | Source |
 | `GET /api/members`, `POST /api/members/{slug}/thread` | Bots and a bot's chat | Tested |
@@ -147,6 +150,7 @@ Notes:
 - **Unread:** the server sends `unread_ts`, the time of the newest thing to look at, but not what was read. Each device keeps that itself. (Built)
 - **Marks in replies:** a last line `[OPTIONS: A | B]` holds answers to offer as buttons, `<mcwidget title="…">` a small web page, `<!-- … -->` notes for the program. The app shows none of them as text. (Built)
 - **Files:** the app asks for a file only after a tap, first its kind, then its content. A refusal is shown as such. (Built)
+- **Panel:** the app reads the edited files every five seconds, only while Files or Changes is on screen, and a folder when somebody opens it. It works out the changed lines itself. (Built)
 - **Attachments:** images go into the text as `![name](path)`, other files as `[attached_file 1] path` plus `meta.files`. (Source)
 
 ### Whose chat is it

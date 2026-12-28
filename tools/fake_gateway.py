@@ -43,7 +43,7 @@ class Chat:
         self.seq, self.stream, self.task = 0, "", None
         self.approval = self.question = None  # (id, future)
         self.at = now(minutes_ago)
-        self.agent, self.unread = "", 0
+        self.agent, self.unread, self.project = "", 0, ""
         self.marks = {}  # whose chat it is: crew_root, mate_root
 
     def row(self, role, content, cls="", **meta):
@@ -64,7 +64,7 @@ class Chat:
             "key": self.key, "title": self.title, "agent": self.agent, "effective_agent": self.agent or "kirocrew", "unread_ts": self.unread, "running": self.running, "stopping": self.stopping,
             "pending_approval": bool(self.approval), "needs_input": bool(self.question), "needs_full_chat": False,
             "unread_failed": self.failed, "last_turn_ts": self.at, "last_activity_ts": self.at, "created": self.at,
-            "last_message": last, "options": self.options, "has_options": bool(self.options), "a_new_field": {"any": 1}, **self.marks,
+            "last_message": last, "project": self.project, "options": self.options, "has_options": bool(self.options), "a_new_field": {"any": 1}, **self.marks,
         }
 
     def detail(self, limit, before):
@@ -228,6 +228,7 @@ class World:
         broken.failed, broken.at = True, now(60 * 24 * 4)
         page.agent, old.agent, broken.agent = "theo", "ben", "nora"
         page.unread = time.time()
+        page.project = fake_files.HOME
         self.bots = [{"name": "lena", "display_name": "Lena", "description": "Plans the week"},
                      {"name": "tom", "display_name": "Tom", "description": "Looks after the website"},
                      {"name": "nora", "display_name": "Nora", "description": "Sorts the photos", "avatar": {"kind": "icon", "pose": "pose-3", "bg": "#21a5de"}},
@@ -619,7 +620,7 @@ async def live(request):
 
 
 async def control(request):
-    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, no-crew, set-version?to=, set-theme?color=&mode=, worker-asks?title=, worker-works?title=,
+    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, no-crew, no-tree, set-version?to=, set-theme?color=&mode=, worker-asks?title=, worker-works?title=,
     allow, deny, age-access, state."""
     name, action = request.match_info["world"], request.match_info["action"]
     world = WORLDS.get(name)
@@ -637,7 +638,7 @@ async def control(request):
         world.devices.clear()
     if action == "age-access":
         world.flags["access_age"] = 30
-    if action in ("lose-send", "lose-refresh", "incompatible", "no-crew"):
+    if action in ("lose-send", "lose-refresh", "incompatible", "no-crew", "no-tree"):
         world.flags[action.replace("-", "_")] = request.query.get("on", "1") == "1"
     if action == "set-version":
         world.flags["version"] = request.query["to"]
@@ -692,6 +693,9 @@ def app():
     route.add_get("/api/file-read", fake_files.read)
     route.add_get("/api/file-download", fake_files.download)
     route.add_post("/api/file-kinds", fake_files.kinds)
+    route.add_get("/api/project/session-files", fake_files.session_files)
+    route.add_get("/api/project/session-file-diff", fake_files.session_file_diff)
+    route.add_get("/api/project/tree", fake_files.tree)
     route.add_get("/api/ask-question/pending", questions)
     route.add_post("/api/ask-question/{ask_id}/answer", answer)
     route.add_get("/api/members", members)

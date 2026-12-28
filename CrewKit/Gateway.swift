@@ -283,7 +283,7 @@ public actor Gateway {
 
     // MARK: Calls
 
-    private func call(_ route: Contract.Route, _ value: String? = nil, query: [String: String] = [:], body: JSON? = nil) async throws -> JSON {
+    func call(_ route: Contract.Route, _ value: String? = nil, query: [String: String] = [:], body: JSON? = nil) async throws -> JSON {
         try Self.json(await answer(route, value, query: query, form: body.map { ($0.data, "application/json") }), route)
     }
 

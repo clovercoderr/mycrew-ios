@@ -6,12 +6,14 @@ PDF, `file-read` only text, and a path that may not be read counts as missing.
 
 import io
 import struct
+import time
 import zipfile
 import zlib
 
 from aiohttp import web
 
 HOME = "/Users/alex/site"
+START = time.time()
 
 
 def png(width, height, color):
@@ -64,7 +66,30 @@ See [the notes](notes/ideas.md) and `./Recipe.swift:4`.
 
 SWIFT = "import Foundation\n\nstruct Recipe {\n    let name: String\n    let minutes: Int\n\n    var isQuick: Bool { minutes < 20 }\n}\n"
 
+CSS = "".join(f".row-{n} {{ margin: {n}px; }}\n" for n in range(1, 12)) + ".card {\n  padding: 24px;\n  border-radius: 16px;\n}\n" \
+    + "\n".join(f".step-{n} {{ order: {n}; }}" for n in range(1, 90)) + "\n.wide { background: " + ", ".join(f"url(picture-{n}.png)" for n in range(20)) + " }\n"
+HTML = "<h1>Recipes</h1>\n<ul>\n  <li>Tomato soup</li>\n  <li>Bread</li>\n</ul>\n"
+NOTE = """# Pictures
+
+Every recipe has **one picture**. Old ones are listed here before they are removed.
+
+## Stays
+
+![Tomato soup, used on two pages](soup.png)
+
+## Can go
+
+- Twelve pictures in `pictures/old`
+- Two copies of the lemon cake
+"""
+
 FILES = {
+    f"{HOME}/pages/recipes.css": CSS,
+    f"{HOME}/pages/recipes.html": HTML,
+    f"{HOME}/pages/search.html": "<form>\n  <input type=\"search\">\n</form>\n",
+    f"{HOME}/notes/pictures.md": NOTE,
+    f"{HOME}/notes/soup.png": png(300, 130, (225, 120, 80)),
+    f"{HOME}/packed.js": "let a=1;" * 600,
     f"{HOME}/plan.md": PLAN,
     f"{HOME}/notes/ideas.md": "# Ideas\n\nA page for *each season*.\n",
     f"{HOME}/Recipe.swift": SWIFT,
@@ -73,7 +98,16 @@ FILES = {
     f"{HOME}/shots/light.png": png(300, 200, (255, 190, 90)),
     f"{HOME}/shots/dark.png": png(200, 300, (120, 110, 220)),
 }
-FOLDERS = {HOME, f"{HOME}/notes", f"{HOME}/shots"}
+FOLDERS = {HOME, f"{HOME}/notes", f"{HOME}/pages", f"{HOME}/shots"}
+
+# What the agent did: the file, how many minutes ago, the text before.
+EDITED = [
+    ("pages/recipes.css", 2, CSS.replace("  padding: 24px;\n  border-radius: 16px;", "  padding: 8px;")),
+    ("pages/recipes.html", 4, HTML.replace("Tomato soup", "Soup")),
+    ("notes/pictures.md", 6, ""),
+    ("pages/old.html", 9, "<p>Old</p>\n"),
+    ("packed.js", 12, None),
+]
 
 FORMATTED = """## What I changed
 
@@ -176,3 +210,42 @@ async def kinds(request):
     paths = (await request.json())["paths"]
     uploads = request["world"].uploads
     return web.json_response({"kinds": {p: "dir" if p in FOLDERS else "file" if p in FILES or p in uploads else "missing" for p in paths}})
+
+
+# MARK: What a chat edited, and the folders of its project (`dashboard/session_files.py`, `dashboard/file_api/project_tree.py`)
+
+def has_project(request):
+    chat = request["world"].chats.get(request.query.get("slot", ""))
+    return chat is not None and chat.project == HOME
+
+
+async def session_files(request):
+    rows = []
+    for name, minutes, _ in EDITED if has_project(request) else []:
+        at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(START - minutes * 60))
+        rows.append({"path": f"{HOME}/{name}", "ts": at, "exists": f"{HOME}/{name}" in FILES})
+    request["world"].counts["edited"] = request["world"].counts.get("edited", 0) + 1
+    return web.json_response({"files": rows, "truncated": False, "withheld": False})
+
+
+async def session_file_diff(request):
+    path = request.query.get("path", "")
+    found = next((e for e in EDITED if f"{HOME}/{e[0]}" == path), None) if has_project(request) else None
+    if found is None:
+        return web.json_response({"error": "not edited", "code": "not_edited"}, status=404)
+    if found[2] is None:
+        return web.json_response({"path": path, "available": False, "before": "", "after": "", "reason": "snapshot_expired"})
+    return web.json_response({"path": path, "available": True, "before": found[2], "after": FILES.get(path, "")})
+
+
+async def tree(request):
+    if request.query.get("path") != HOME:
+        return web.json_response({"error": "Unknown project directory", "code": "unknown_project_dir"}, status=403)
+    if request["world"].flags.get("no_tree"):
+        return web.json_response({"error": "Folder cannot be listed", "code": "unavailable"}, status=503)
+    folder = request.query.get("dir", "")
+    start = f"{HOME}/{folder}/" if folder else f"{HOME}/"
+    def below(paths):
+        return sorted(p[len(HOME) + 1:] for p in paths if p.startswith(start) and "/" not in p[len(start):])
+    folders = below(FOLDERS)
+    return web.json_response({"root": HOME, "dir": folder, "paths": below(FILES), "directories": folders, "repo": False, "truncated": False, "lazyDirectories": folders})

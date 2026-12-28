@@ -78,9 +78,17 @@ struct SidePanel: View {
             .background { EscapeKey(act: app.stepBack).accessibilityHidden(true) }
             .id(worker)
             .transition(isStill ? .opacity : .opacity.combined(with: .offset(x: 24 * theme.zoom)))
+        } else if let file = app.shownFile, !UIDevice.isPhone {
+            FilePage(first: file, place: .panel)
+                .background { EscapeKey(act: app.stepBack).accessibilityHidden(true) }
+                .id(file)
+                .transition(isStill ? .opacity : .opacity.combined(with: .offset(x: 24 * theme.zoom)))
         } else {
+            let project = app.summary(chat)?.project
             switch app.panelTab {
             case .crew: CrewTab(chat: app.chat(chat)).transition(.opacity)
+            case .files: FilesTab(files: app.files(of: chat), project: project).transition(.opacity)
+            case .changes: ChangesTab(files: app.files(of: chat), project: project).transition(.opacity)
             }
         }
     }
@@ -90,12 +98,16 @@ extension PanelTab {
     var title: LocalizedStringKey {
         switch self {
         case .crew: "Crew"
+        case .files: "Files"
+        case .changes: "Changes"
         }
     }
 
     var icon: String {
         switch self {
         case .crew: "zap"
+        case .files: "folders"
+        case .changes: "file-diff"
         }
     }
 }

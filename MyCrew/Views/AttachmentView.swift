@@ -9,7 +9,7 @@ struct AttachmentView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
-    @Environment(\.loadsPictures) private var loadsPictures
+    @Environment(\.pictureFolder) private var folder
     @ViewState private var image: UIImage?
     @ViewState private var isLoading = false
     @ViewState private var hasFailed = false
@@ -39,15 +39,16 @@ struct AttachmentView: View {
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityIdentifier(image == nil ? "file" : "picture")
         .task(id: app.isConnected) {
-            guard loadsPictures, file.path.hasPrefix("/"), file.kind == .picture, image == nil else { return }
+            let file = file.resolved(in: folder)
+            guard file.path.hasPrefix("/"), file.kind == .picture, image == nil else { return }
             image = Self.cache.object(forKey: file.path as NSString)
-            if image == nil { await load() }
+            if image == nil { await load(file) }
         }
     }
 
     private var name: String { label.isEmpty ? file.name : label }
 
-    private func load() async {
+    private func load(_ file: FilePath) async {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
@@ -62,12 +63,12 @@ struct AttachmentView: View {
     }
 }
 
-private struct LoadsPicturesKey: EnvironmentKey { static let defaultValue = true }
+private struct PictureFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
 
 extension EnvironmentValues {
-    /// Pictures in a message load by themselves; those named inside a file wait for a tap.
-    var loadsPictures: Bool {
-        get { self[LoadsPicturesKey.self] }
-        set { self[LoadsPicturesKey.self] = newValue }
+    /// Where the short names of pictures start: the folder of the file they stand in. A message names whole paths.
+    var pictureFolder: String? {
+        get { self[PictureFolderKey.self] }
+        set { self[PictureFolderKey.self] = newValue }
     }
 }

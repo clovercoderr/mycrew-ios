@@ -434,6 +434,17 @@
         }
       }
     },
+    "Back to Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu Dateien"
+          }
+        }
+      }
+    },
     "Background": {
       "extractionState": "manual",
       "localizations": {
@@ -489,6 +500,28 @@
         }
       }
     },
+    "Browse": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsuchen"
+          }
+        }
+      }
+    },
+    "Browse the project folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektordner durchsuchen"
+          }
+        }
+      }
+    },
     "Buttons, links, selection": {
       "extractionState": "manual",
       "localizations": {
@@ -518,6 +551,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen"
+          }
+        }
+      }
+    },
+    "Changes to files in this chat show up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen an Dateien in diesem Chat erscheinen hier."
           }
         }
       }
@@ -819,6 +874,17 @@
         }
       }
     },
+    "Couldn't load this": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das konnte nicht geladen werden"
+          }
+        }
+      }
+    },
     "Create bots in Kiro Crew on your Mac.": {
       "extractionState": "manual",
       "localizations": {
@@ -881,6 +947,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Theme löschen?"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelöscht"
           }
         }
       }
@@ -995,6 +1072,17 @@
         }
       }
     },
+    "Edited": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitet"
+          }
+        }
+      }
+    },
     "Emoji": {
       "extractionState": "manual",
       "localizations": {
@@ -1050,6 +1138,17 @@
         }
       }
     },
+    "Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien"
+          }
+        }
+      }
+    },
     "Files can be up to 50 MB.": {
       "extractionState": "manual",
       "localizations": {
@@ -1057,6 +1156,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dateien dürfen höchstens 50 MB groß sein."
+          }
+        }
+      }
+    },
+    "Files the agent creates or changes in this chat show up here, newest first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien, die der Agent in diesem Chat erstellt oder ändert, erscheinen hier, die neuesten zuerst."
           }
         }
       }
@@ -1534,6 +1644,17 @@
         }
       }
     },
+    "No changes yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Änderungen"
+          }
+        }
+      }
+    },
     "No crew at work": {
       "extractionState": "manual",
       "localizations": {
@@ -1541,6 +1662,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gerade arbeitet niemand"
+          }
+        }
+      }
+    },
+    "No files edited in this chat yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Chat wurden noch keine Dateien bearbeitet"
           }
         }
       }
@@ -1563,6 +1695,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seit einer Weile keine neue Ausgabe. Warte weiter oder stoppe es, falls es hängt."
+          }
+        }
+      }
+    },
+    "No preview for this file": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau für diese Datei"
+          }
+        }
+      }
+    },
+    "No project directory is set for this chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Chat ist kein Projektverzeichnis festgelegt"
           }
         }
       }
@@ -2729,6 +2883,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denkt nach…"
+          }
+        }
+      }
+    },
+    "This change can't be shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Änderung kann nicht gezeigt werden"
           }
         }
       }
