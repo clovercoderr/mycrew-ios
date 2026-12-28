@@ -4,6 +4,7 @@
 
 - MyCrew is open source.
 - Chats that a conductor or a bot opened for its workers are no longer in the list of sessions. What a worker waits for shows in the chat it belongs to, and you answer it there.
+- New app icon and logo.
 
 ## v0.1-build3 (2026-12-27)
 
