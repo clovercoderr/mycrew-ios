@@ -10,11 +10,11 @@ Kiro Crew has no iPhone or iPad app of its own yet ([people ask for one](https:/
 [![Security](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml/badge.svg)](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/clovercoderr/mycrew-ios/badge)](https://scorecard.dev/viewer/?uri=github.com/clovercoderr/mycrew-ios)
 
-![MyCrew on iPad: the sessions, a chat that waits for approval, and the crew that works for it](docs/pictures/ipad.png)
+![MyCrew on iPad: the sessions, a chat that waits for approval, and the crew that works for it](docs/pictures/ipad-dark.png)
 
 | Sessions | A reply | Your approval | Themes |
 |---|---|---|---|
-| ![Kiro Crew sessions on iPhone](docs/pictures/sessions.png) | ![A reply with steps, code and a changed file](docs/pictures/reply.png) | ![A card that asks before a command runs](docs/pictures/approval.png) | ![The page with all themes](docs/pictures/themes.png) |
+| ![Kiro Crew sessions on iPhone](docs/pictures/sessions-dark.png) | ![A reply with steps, code and a changed file](docs/pictures/reply-dark.png) | ![A card that asks before a command runs](docs/pictures/approval-dark.png) | ![The page with all themes](docs/pictures/themes.png) |
 
 ## What it can do
 
