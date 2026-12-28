@@ -1,0 +1,38 @@
+name: Restart
+
+# GitHub does not always have a Mac free. After a while it drops the job, and the whole run looks failed.
+# This starts such runs again. A job that really ran and failed stays failed.
+on:
+  # Safe here: it runs only the script on main and nothing from the run it looks at.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Checks, Security]
+    types: [completed]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restart
+  cancel-in-progress: false
+
+jobs:
+  restart:
+    name: Restart dropped jobs
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read # why a job stopped
+      actions: write # starts it again
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/restart-dropped.sh

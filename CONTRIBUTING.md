@@ -42,6 +42,8 @@ Without write access: fork, make a branch, and open the pull request by hand. Th
 
 Changes in text files only do not start the simulators.
 
+GitHub does not always have a Mac free and then drops the job. The workflow Restart starts such jobs again, so there is nothing to do but wait. A test that really failed is left alone.
+
 ## A release
 
 Raise `CURRENT_PROJECT_VERSION` in `Config/App.xcconfig`, rename "Next" in the changelog to `v0.1-build4` with the date, and bring that into `main` like a feature. Then:
