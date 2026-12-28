@@ -1,6 +1,8 @@
-# MyCrew
+# MyCrew: an iPhone and iPad app for Kiro Crew
 
-A native iPhone and iPad app for [Kiro Crew](https://github.com/kirodotdev/KiroCrew) on your Mac: read and write in your sessions, talk to your bots, allow or reject what they want to do.
+MyCrew is an open source iOS app for [Kiro Crew](https://github.com/kirodotdev/KiroCrew). Your agents work on your Mac, and you stay with them from your phone or tablet: read and write in your sessions, talk to your bots, and allow or reject what they want to do.
+
+Kiro Crew has no iPhone or iPad app of its own yet ([people ask for one](https://github.com/kirodotdev/KiroCrew/issues/2779)). This one is native, written in SwiftUI, and connects with a QR code.
 
 **Unofficial. Not made or supported by Amazon or Kiro.**
 
@@ -8,9 +10,21 @@ A native iPhone and iPad app for [Kiro Crew](https://github.com/kirodotdev/KiroC
 [![Security](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml/badge.svg)](https://github.com/clovercoderr/mycrew-ios/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/clovercoderr/mycrew-ios/badge)](https://scorecard.dev/viewer/?uri=github.com/clovercoderr/mycrew-ios)
 
+![MyCrew on iPad: the sessions, a chat that waits for approval, and the crew that works for it](docs/pictures/ipad.png)
+
 | Sessions | A reply | Your approval | Themes |
 |---|---|---|---|
-| ![The list of sessions](docs/pictures/sessions.png) | ![A reply with steps, code and a changed file](docs/pictures/reply.png) | ![A card that asks before a command runs](docs/pictures/approval.png) | ![The page with all themes](docs/pictures/themes.png) |
+| ![Kiro Crew sessions on iPhone](docs/pictures/sessions.png) | ![A reply with steps, code and a changed file](docs/pictures/reply.png) | ![A card that asks before a command runs](docs/pictures/approval.png) | ![The page with all themes](docs/pictures/themes.png) |
+
+## What it can do
+
+- **Sessions:** read, write, start new ones, stop a reply, quote a part of it.
+- **Approvals:** see the command an agent wants to run, then allow or reject it.
+- **Crew:** see who works for a chat, who is done and who needs you.
+- **Files:** open the files your agents edited, and see the lines that changed.
+- **Bots:** talk to each of them, with photos, files or your voice.
+- **Looks:** all 21 themes of Kiro Crew, your own colours, and any text size.
+- **Several devices:** each iPhone or iPad scans its own code.
 
 ## What you need
 
@@ -84,6 +98,8 @@ To try the app by hand, paste `http://127.0.0.1:5610/?token=demo` in the simulat
 ## Help
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to add something, [SECURITY.md](SECURITY.md) how to report a hole, [CHANGELOG.md](CHANGELOG.md) what is new.
+
+If MyCrew helps you, a star helps others find it.
 
 ## Licence
 

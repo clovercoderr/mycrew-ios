@@ -1,6 +1,6 @@
 # What is new
 
-## Next
+## v0.1-build6 (2026-12-28)
 
 - The sidebar shows icons only. With the sidebar hidden on iPad, only the chat and its buttons stay.
 - A panel on the right shows who works for the open chat, and a tap opens a worker's chat to look at. In the list, the main chat says how many need you and how many work.
