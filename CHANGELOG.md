@@ -2,6 +2,8 @@
 
 ## Next
 
+- The sidebar shows icons only. With the sidebar hidden on iPad, only the chat and its buttons stay.
+
 ## v0.1-build5 (2026-12-28)
 
 - MyCrew is open source.

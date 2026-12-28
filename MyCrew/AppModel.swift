@@ -87,8 +87,13 @@ final class AppModel: ObservableObject {
 
     // MARK: Places
 
-    var showsLists: Bool { hasSidebar ? !hidesSidebar : showsDrawer }
-    func toggleLists() { if hasSidebar { hidesSidebar.toggle() } else { showsDrawer.toggle() } }
+    /// The settings have nothing to look at in peace, so the sidebar always shows beside them.
+    var showsLists: Bool { hasSidebar ? !hidesSidebar || place == .settings : showsDrawer }
+    /// Only the chat and the buttons over it: the person put everything else away.
+    var isClean: Bool { hasSidebar && !showsLists }
+    func toggleLists() {
+        if !hasSidebar { showsDrawer.toggle() } else if place != .settings { hidesSidebar.toggle() }
+    }
 
     func show(_ new: Place) {
         place = new

@@ -20,7 +20,7 @@ struct MainView: View {
 
     private var wide: some View {
         HStack(spacing: 0) {
-            if !app.hidesSidebar {
+            if app.showsLists {
                 HStack(spacing: 8) {
                     Rail()
                     if app.place != .settings { ListPanel().zoomFrame(width: Size.listPad) }
@@ -34,16 +34,16 @@ struct MainView: View {
             detail.zoomFrame(maxWidth: .infinity)
         }
         .overlay(alignment: .leading) {
-            if app.hidesSidebar { Color.clear.contentShape(.rect).zoomFrame(width: 16).gesture(swipe(opens: true)).accessibilityHidden(true) }
+            if !app.showsLists { Color.clear.contentShape(.rect).zoomFrame(width: 16).gesture(swipe(opens: true)).accessibilityHidden(true) }
         }
-        .animation(Motion.drawer, value: app.hidesSidebar)
+        .animation(Motion.drawer, value: app.showsLists)
     }
 
     private func swipe(opens: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12).onEnded { value in
             let way = value.predictedEndTranslation
             guard abs(way.width) > abs(way.height) * 1.5, opens ? way.width > 100 : way.width < -100 else { return }
-            app.hidesSidebar = !opens
+            if opens != app.showsLists { app.toggleLists() }
         }
     }
 
@@ -116,29 +116,23 @@ private struct DrawerLayout<Detail: View>: View {
     private func isSideways(_ value: DragGesture.Value) -> Bool { abs(value.translation.width) > abs(value.translation.height) * 1.5 }
 }
 
+/// Icons without words. VoiceOver says their names, and a long press shows them large for people who set large text.
 private struct Rail: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 4) {
-            Image("Logo").resizable().zoomFrame(width: 28, height: 28).clipShape(.rect(cornerRadius: Radius.small)).accessibilityHidden(true)
-                .zoomPadding(.top, 13).zoomPadding(.bottom, 10)
+            Image("Logo").resizable().zoomFrame(width: 34, height: 34).clipShape(.rect(cornerRadius: Radius.small)).accessibilityHidden(true)
+                .zoomPadding(.top, 12).zoomPadding(.bottom, 6)
             item("Sessions", "message-square", isOn: app.place != .settings && app.list == .sessions, needsYou: app.sessionsWait) { open(.sessions) }
             item("Bots", CrewArt.bots, isOn: app.place != .settings && app.list == .bots, needsYou: app.botsWait) { open(.bots) }
             Spacer(minLength: 0)
-            Button { app.show(.settings) } label: {
-                VStack(spacing: 5) {
-                    Icon("user-round", 18).foregroundStyle(theme.accent).zoomFrame(width: 30, height: 30)
-                        .background(theme.accent.opacity(0.1), in: .circle)
-                        .overlay { Circle().strokeBorder(theme.accent.opacity(0.3)) }
-                    label("Settings", isOn: app.place == .settings)
-                }
-                .zoomFrame(width: 60).zoomFrame(minHeight: 56)
+            button("Settings", isOn: app.place == .settings) { app.show(.settings) } icon: {
+                Icon("user-round", 18).foregroundStyle(theme.accent).zoomFrame(width: 30, height: 30)
+                    .background(theme.accent.opacity(0.1), in: .circle)
+                    .overlay { Circle().strokeBorder(theme.accent.opacity(0.3)) }
             }
-            .buttonStyle(RowButton(radius: Radius.message, isSelected: app.place == .settings))
-            .accessibilityAddTraits(app.place == .settings ? .isSelected : [])
-            .accessibilityShowsLargeContentViewer { Text("Settings") }
             .zoomPadding(.bottom, 8)
         }
         .zoomFrame(width: Size.rail)
@@ -159,23 +153,19 @@ private struct Rail: View {
     }
 
     private func item(_ title: LocalizedStringKey, _ icon: String, isOn: Bool, needsYou: Bool, act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            VStack(spacing: 9) {
-                Icon(icon, 20).foregroundStyle(isOn ? theme.accent : theme.mutedOnGlass)
-                    .overlay(alignment: .topTrailing) { if needsYou { Circle().fill(theme.warn).zoomFrame(width: 8, height: 8).zoomOffset(x: 6, y: -3) } }
-                label(title, isOn: isOn)
-            }
-            .zoomFrame(width: 60).zoomFrame(minHeight: 56)
+        button(title, isOn: isOn, act: act) {
+            Icon(icon, 20).foregroundStyle(isOn ? theme.accent : theme.mutedOnGlass)
+                .overlay(alignment: .topTrailing) { if needsYou { Circle().fill(theme.warn).zoomFrame(width: 8, height: 8).zoomOffset(x: 6, y: -3) } }
         }
-        .buttonStyle(RowButton(radius: Radius.message, isSelected: isOn))
-        .accessibilityLabel(title)
-        .accessibilityShowsLargeContentViewer { Text(title) }
         .accessibilityValue(needsYou ? Text("needs you") : Text(verbatim: ""))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private func label(_ title: LocalizedStringKey, isOn: Bool) -> some View {
-        Text(title).style(.rail).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(isOn ? theme.textStrong : theme.mutedOnGlass)
+    private func button(_ title: LocalizedStringKey, isOn: Bool, act: @escaping () -> Void, @ViewBuilder icon: () -> some View) -> some View {
+        Button(action: act) { icon().zoomFrame(width: Size.tap, height: Size.tap) }
+            .buttonStyle(RowButton(radius: Radius.option, isSelected: isOn))
+            .accessibilityLabel(title)
+            .accessibilityShowsLargeContentViewer { Text(title) }
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

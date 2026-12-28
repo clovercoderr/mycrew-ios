@@ -83,7 +83,7 @@ final class MainPathTests: XCTestCase {
 
     /// The lists are in a drawer on iPhone and beside the chat on iPad.
     private func openLists() {
-        if app.buttons["Show sessions and bots"].waitForExistence(timeout: 3) { tap(app.buttons["Show sessions and bots"]) }
+        if app.buttons["Show sidebar"].waitForExistence(timeout: 3) { tap(app.buttons["Show sidebar"]) }
     }
 
     /// On iPad the keyboard lies over the lower end of the rail.
@@ -469,7 +469,7 @@ final class MainPathTests: XCTestCase {
         shot("top-chat")
         if !isPad {
             for _ in 1...3 {
-                app.buttons["Show sessions and bots"].firstMatch.tap()
+                app.buttons["Show sidebar"].firstMatch.tap()
                 XCTAssertTrue(app.buttons["Bots"].waitForExistence(timeout: 10), "the lists open")
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
                 XCTAssertTrue(app.buttons["Bots"].waitForNonExistence(timeout: 10))
@@ -494,10 +494,11 @@ final class MainPathTests: XCTestCase {
         see("Garden note 130")
         let words = app.staticTexts["Garden note 124"].firstMatch
         shot("sidebar")
-        tap(app.buttons["Hide sessions and bots"])
+        tap(app.buttons["Hide sidebar"])
         let gone = app.buttons["Bots"].firstMatch
         XCTAssertTrue(gone.waitForNonExistence(timeout: 10))
         XCTAssertFalse(app.textFields["Search sessions…"].exists)
+        XCTAssertEqual(app.descendants(matching: .any)["title"].firstMatch.label, "Plan the garden", "gone from the screen, not for VoiceOver")
         XCTAssertTrue(words.isHittable, "the chat stays where it was")
         shot("sidebar-hidden")
         say("still works")
@@ -505,21 +506,27 @@ final class MainPathTests: XCTestCase {
         hideKeyboard()
         try await control("worker-asks")
         let isMarked = NSPredicate(format: "value == 'needs you'")
-        await fulfillment(of: [expectation(for: isMarked, evaluatedWith: app.buttons["Show sessions and bots"].firstMatch)], timeout: 30)
+        await fulfillment(of: [expectation(for: isMarked, evaluatedWith: app.buttons["Show sidebar"].firstMatch)], timeout: 30)
         shot("sidebar-hidden-waiting")
 
         launch(reset: false)
-        XCTAssertTrue(app.buttons["Show sessions and bots"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Show sidebar"].waitForExistence(timeout: 30))
         XCTAssertFalse(gone.exists, "still away after a new start")
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(gone.waitForExistence(timeout: 30), "upright it is the drawer, open at the start")
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(gone.waitForNonExistence(timeout: 30), "still away after turning")
-        tap(app.buttons["Show sessions and bots"])
+        tap(app.buttons["Show sidebar"])
         tap(app.buttons["Settings"])
-        tap(app.buttons["Hide sessions and bots"])
+        see("Connected")
+        XCTAssertFalse(app.buttons["Hide sidebar"].exists, "the way out of the settings always shows")
+        shot("sidebar-settings")
+        tap(app.buttons["Bots"])
+        tap(text("Lena"))
+        shot("sidebar-bot")
+        tap(app.buttons["Hide sidebar"])
         XCTAssertTrue(gone.waitForNonExistence(timeout: 10))
-        // The edge opens it from the settings too.
+        shot("sidebar-hidden-bot")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.004, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
         XCTAssertTrue(gone.waitForExistence(timeout: 10), "a swipe from the edge opens it")
         tap(app.buttons["Sessions"])
@@ -602,7 +609,7 @@ final class MainPathTests: XCTestCase {
             tap(out)
         }
         if isPad {
-            if app.buttons["Show sessions and bots"].exists { tap(app.buttons["Show sessions and bots"]) }
+            if app.buttons["Show sidebar"].exists { tap(app.buttons["Show sidebar"]) }
             tap(app.buttons["Settings"])
         }
         XCTAssertTrue(row.label.contains("125"), "kept, and one step less")

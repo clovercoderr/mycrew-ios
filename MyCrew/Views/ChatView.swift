@@ -360,18 +360,28 @@ struct TopBar: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if let bot { plate(bot) }
+            if app.isClean { spokenTitle } else if let bot { plate(bot) }
             GlassEffectContainer(spacing: 4) {
                 HStack(spacing: 8) {
-                    let needsYou = !app.showsLists && (app.sessionsWait || app.botsWait)
-                    FloatingButton(app.showsLists ? "Hide sessions and bots" : "Show sessions and bots", "panel-left", isMarked: needsYou) { app.toggleLists() }
-                        .accessibilityValue(needsYou ? Text("needs you") : Text(verbatim: ""))
-                    if let title { TitleCapsule(title: title) }
+                    if !app.hasSidebar || app.place != .settings {
+                        let needsYou = !app.showsLists && (app.sessionsWait || app.botsWait)
+                        FloatingButton(app.showsLists ? "Hide sidebar" : "Show sidebar", "panel-left", isMarked: needsYou) { app.toggleLists() }
+                            .accessibilityValue(needsYou ? Text("needs you") : Text(verbatim: ""))
+                    }
+                    if let title, !app.isClean { TitleCapsule(title: title).transition(.opacity) }
                     Spacer(minLength: 0)
                 }
             }
         }
         .zoomPadding(.horizontal, 12)
+    }
+
+    /// Not on screen, but VoiceOver still says where the person is.
+    @ViewBuilder private var spokenTitle: some View {
+        if let name = bot.map({ Text(verbatim: $0.name) }) ?? title {
+            Color.clear.zoomFrame(width: 120, height: Size.tap).allowsHitTesting(false)
+                .accessibilityElement().accessibilityLabel(name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("title")
+        }
     }
 
     private func plate(_ bot: Bot) -> some View {

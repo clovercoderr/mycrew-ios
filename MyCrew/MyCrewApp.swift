@@ -45,7 +45,7 @@ private struct ViewCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .sidebar) {
-            Button("Show or hide sessions and bots") { app.toggleLists() }.keyboardShortcut("s", modifiers: [.command, .control])
+            Button("Sidebar") { app.toggleLists() }.keyboardShortcut("s", modifiers: [.command, .control])
             Button("Zoom in") { zoom = AppZoom.next(after: zoom) ?? zoom }.keyboardShortcut("+")
             Button("Zoom out") { zoom = AppZoom.next(before: zoom) ?? zoom }.keyboardShortcut("-")
             Button("Actual size") { zoom = AppZoom.normal }.keyboardShortcut("0")

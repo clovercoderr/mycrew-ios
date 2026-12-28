@@ -982,13 +982,13 @@
         }
       }
     },
-    "Hide sessions and bots": {
+    "Hide sidebar": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sitzungen und Bots ausblenden"
+            "value": "Seitenleiste ausblenden"
           }
         }
       }
@@ -2093,24 +2093,13 @@
         }
       }
     },
-    "Show or hide sessions and bots": {
+    "Show sidebar": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sitzungen und Bots ein- oder ausblenden"
-          }
-        }
-      }
-    },
-    "Show sessions and bots": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sitzungen und Bots anzeigen"
+            "value": "Seitenleiste einblenden"
           }
         }
       }
@@ -2122,6 +2111,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeige den QR-Code an und scanne ihn."
+          }
+        }
+      }
+    },
+    "Sidebar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenleiste"
           }
         }
       }

@@ -83,7 +83,6 @@ struct TextStyle {
     static let rowStatus = TextStyle(size: 11, line: 16, weight: 500, relative: .caption)
     static let rowName = TextStyle(size: 11, line: 12, weight: 600, relative: .caption2)
     static let rowTime = TextStyle(size: 11, line: 12, weight: 400, relative: .caption2)
-    static let rail = TextStyle(size: 10, line: 11, weight: 500, spacing: -0.25, relative: .caption2)
     static let new = TextStyle(size: 12, line: 18, weight: 600, relative: .footnote)
     static let search = TextStyle(size: 13, line: 20, weight: 400, relative: .subheadline)
     static let code = TextStyle(size: 12, line: 20, weight: 400, relative: .footnote, isMono: true)
@@ -200,7 +199,7 @@ enum Radius {
 enum Size {
     /// The smallest thing a finger should have to hit.
     static let tap: CGFloat = 44
-    static let rail: CGFloat = 68, list: CGFloat = 284, listPad: CGFloat = 290
+    static let rail: CGFloat = 58, list: CGFloat = 284, listPad: CGFloat = 290
     static let bigButton: CGFloat = 48
     static let reading: CGFloat = 792, settings: CGFloat = 560, column: CGFloat = 400
     static let chatEdge: CGFloat = 16
