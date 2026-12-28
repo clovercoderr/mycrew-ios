@@ -42,6 +42,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var place = Place.new
     /// The app starts with it open. It has no meaning where the lists always show.
     @Published var showsDrawer = true
+    /// There is room for the lists beside the chat, so there is no drawer.
+    @Published var hasSidebar = false
+    /// Put away by the person until they bring it back, also after a restart.
+    @Published var hidesSidebar = UserDefaults.standard.bool(forKey: Preference.hidesSidebar) {
+        didSet { UserDefaults.standard.set(hidesSidebar, forKey: Preference.hidesSidebar) }
+    }
     @Published var signIn: SignIn?
     /// A file on the Mac that somebody tapped in a chat.
     @Published var openedFile: FilePath?
@@ -80,6 +86,9 @@ final class AppModel: ObservableObject {
     var canAct: Bool { trouble == nil && isConnected }
 
     // MARK: Places
+
+    var showsLists: Bool { hasSidebar ? !hidesSidebar : showsDrawer }
+    func toggleLists() { if hasSidebar { hidesSidebar.toggle() } else { showsDrawer.toggle() } }
 
     func show(_ new: Place) {
         place = new

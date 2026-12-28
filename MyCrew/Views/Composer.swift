@@ -24,23 +24,23 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: 0) {
             if let quote = chat.quote {
                 ComposerQuote(quote: quote) { jump(quote) } remove: { withAnimation(Motion.leave) { chat.quote = nil } }
-                    .padding(.horizontal, 12).padding(.top, 10)
+                    .zoomPadding(.horizontal, 12).zoomPadding(.top, 10)
                     .transition(.opacity)
             }
-            FileStrip(files: chat.files, remove: chat.remove, retry: chat.upload).padding(.horizontal, 12)
+            FileStrip(files: chat.files, remove: chat.remove, retry: chat.upload).zoomPadding(.horizontal, 12)
             if bot == nil {
-                field.frame(minHeight: 38, alignment: .top).padding(.horizontal, 16).padding(.top, 12)
-                HStack(spacing: 0) { AttachButton(add: chat.take); Spacer(minLength: 0); buttons }.padding(.horizontal, 4).padding(.bottom, 2)
+                field.zoomFrame(minHeight: 38, alignment: .top).zoomPadding(.horizontal, 16).zoomPadding(.top, 12)
+                HStack(spacing: 0) { AttachButton(add: chat.take); Spacer(minLength: 0); buttons }.zoomPadding(.horizontal, 4).zoomPadding(.bottom, 2)
             } else {
-                HStack(alignment: .bottom, spacing: 0) { AttachButton(add: chat.take); field.padding(.vertical, 12); buttons }.padding(.horizontal, 1).padding(.vertical, 1)
+                HStack(alignment: .bottom, spacing: 0) { AttachButton(add: chat.take); field.zoomPadding(.vertical, 12); buttons }.zoomPadding(.horizontal, 1).zoomPadding(.vertical, 1)
             }
         }
-        .frame(minHeight: bot == nil ? 96 : 46, alignment: .bottom)
+        .zoomFrame(minHeight: bot == nil ? 96 : 46, alignment: .bottom)
         // A tap anywhere on it starts typing, not only on the words.
         .background { Color.clear.contentShape(.rect).onTapGesture { isTyping = true } }
         .glass(.rect(cornerRadius: radius))
         .overlay { if isTyping { RoundedRectangle(cornerRadius: radius).strokeBorder(theme.accent).allowsHitTesting(false) } }
-        .padding(.bottom, isTyping ? 6 : 0)
+        .zoomPadding(.bottom, isTyping ? 6 : 0)
     }
 
     private var field: some View {
@@ -63,8 +63,8 @@ struct Composer: View {
     @ViewBuilder private var buttons: some View {
         if Dictation.isPossible { DictateButton(chat: chat) }
         if chat.timeline.isRunning {
-            if chat.timeline.isStopping { ProgressView().tint(theme.muted).frame(width: Size.tap, height: Size.tap).accessibilityLabel("Stopping") } else {
-                Button { chat.stop() } label: { RoundedRectangle(cornerRadius: 2).fill(theme.danger).frame(width: 15, height: 15) }
+            if chat.timeline.isStopping { ProgressView().tint(theme.muted).zoomFrame(width: Size.tap, height: Size.tap).accessibilityLabel("Stopping") } else {
+                Button { chat.stop() } label: { RoundedRectangle(cornerRadius: 2).fill(theme.danger).zoomFrame(width: 15, height: 15) }
                     .buttonStyle(IconButton())
                     .disabled(!app.canAct)
                     .accessibilityLabel("Stop reply")
@@ -73,7 +73,7 @@ struct Composer: View {
         if !chat.timeline.isRunning || chat.hasContent {
             Button { chat.send() } label: {
                 Group { if chat.isStarting { ProgressView().controlSize(.small).tint(theme.accentFg) } else { Icon("arrow-up", 18).foregroundStyle(theme.accentFg) } }
-                    .frame(width: 32, height: 32)
+                    .zoomFrame(width: 32, height: 32)
                     .background(theme.accent, in: .circle)
             }
             .buttonStyle(IconButton())
@@ -101,7 +101,7 @@ struct AttachButton: View {
             Button("Choose photo", systemImage: "photo") { picksPhotos = true }
             if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("Take photo", systemImage: "camera") { takesPhoto = true } }
             Button("Choose file", systemImage: "doc") { picksFiles = true }
-        } label: { Icon("plus", 18).foregroundStyle(theme.mutedOnGlass).frame(width: Size.tap, height: Size.tap).contentShape(.rect) }
+        } label: { Icon("plus", 18).foregroundStyle(theme.mutedOnGlass).zoomFrame(width: Size.tap, height: Size.tap).contentShape(.rect) }
         .menuStyle(.button)
         .buttonStyle(IconButton())
         .accessibilityLabel("Add photo or file")
@@ -175,7 +175,7 @@ struct FileStrip: View {
 
     var body: some View {
         if !files.isEmpty {
-            ScrollView(.horizontal) { HStack(spacing: 12) { ForEach(files) { tile($0) } }.padding(.top, 12) }.scrollIndicators(.hidden)
+            ScrollView(.horizontal) { HStack(spacing: 12) { ForEach(files) { tile($0) } }.zoomPadding(.top, 12) }.scrollIndicators(.hidden)
         }
     }
 
@@ -184,23 +184,23 @@ struct FileStrip: View {
             ZStack {
                 theme.bgHover
                 if let image = file.thumbnail { Image(uiImage: image).resizable().scaledToFill() } else { Image(systemName: "doc").foregroundStyle(theme.muted) }
-                if file.state == .uploading { ProgressView().padding(8).background(theme.bgElevated, in: .circle) }
-                if file.state == .failed { Icon("circle-alert", 20).foregroundStyle(theme.danger).padding(6).background(theme.bgElevated, in: .circle) }
+                if file.state == .uploading { ProgressView().zoomPadding(8).background(theme.bgElevated, in: .circle) }
+                if file.state == .failed { Icon("circle-alert", 20).foregroundStyle(theme.danger).zoomPadding(6).background(theme.bgElevated, in: .circle) }
             }
-            .frame(width: Size.thumbnail, height: Size.thumbnail)
+            .zoomFrame(width: Size.thumbnail, height: Size.thumbnail)
             .clipShape(.rect(cornerRadius: Radius.small))
             if file.state == .failed, let retry {
                 Button("Retry") { retry(file) }.buttonStyle(CrewButton(.text))
             } else {
-                Text(verbatim: file.name).style(.row).foregroundStyle(theme.mutedOnGlass).lineLimit(1).truncationMode(.middle).frame(width: Size.thumbnail)
+                Text(verbatim: file.name).style(.row).foregroundStyle(theme.mutedOnGlass).lineLimit(1).truncationMode(.middle).zoomFrame(width: Size.thumbnail)
             }
         }
         .overlay(alignment: .topTrailing) {
             Button { remove(file) } label: {
-                Icon("x", 12).foregroundStyle(theme.text).padding(4).background(theme.bgElevated, in: .circle).overlay { Circle().strokeBorder(theme.border) }
+                Icon("x", 12).foregroundStyle(theme.text).zoomPadding(4).background(theme.bgElevated, in: .circle).overlay { Circle().strokeBorder(theme.border) }
             }
             .buttonStyle(IconButton())
-            .offset(x: 16, y: -16)
+            .zoomOffset(x: 16, y: -16)
             .accessibilityLabel("Remove \(file.name)")
         }
     }

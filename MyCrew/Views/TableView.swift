@@ -4,6 +4,7 @@ import SwiftUI
 struct TableView: View {
     let table: Markdown.Table
     let look: TextLook
+    @Environment(\.zoom) private var zoom
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -16,7 +17,7 @@ struct TableView: View {
 
     private func grid(isWide: Bool) -> some View {
         let columns = table.sides.count
-        return TableLayout(columns: columns, isWide: isWide) {
+        return TableLayout(columns: columns, isWide: isWide, zoom: zoom) {
             ForEach(0..<table.rows.count * columns, id: \.self) { index in
                 let row = index / columns, column = index % columns
                 TableCell(text: table.rows[row][column], side: table.sides[column], isHead: row == 0, isLast: row == table.rows.count - 1, look: look)
@@ -34,10 +35,10 @@ private struct TableCell: View {
 
     var body: some View {
         InlineText(text, style: isHead ? .tableHead : .body, look: isHead ? look.asStrong : look, side: side)
-            .padding(.trailing, 14)
-            .padding(.vertical, isHead ? 6 : 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .center ? .top : side == .right ? .topTrailing : .topLeading)
-            .overlay(alignment: .bottom) { if isHead || !isLast { (isHead ? theme.borderStrong : theme.border).frame(height: 1) } }
+            .zoomPadding(.trailing, 14)
+            .zoomPadding(.vertical, isHead ? 6 : 8)
+            .zoomFrame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .center ? .top : side == .right ? .topTrailing : .topLeading)
+            .overlay(alignment: .bottom) { if isHead || !isLast { (isHead ? theme.borderStrong : theme.border).zoomFrame(height: 1) } }
     }
 }
 
@@ -46,12 +47,12 @@ private struct TableLayout: Layout {
     /// Columns get the room their text wants. Otherwise they share the width that is there.
     let isWide: Bool
     /// Narrower than the first, a column is a stack of single words.
-    private static let narrow: CGFloat = 92, comfortable: CGFloat = 260
+    private let narrow: CGFloat, comfortable: CGFloat
 
     /// The width each column needs at least, and the one it would like.
     typealias Cache = [(least: CGFloat, best: CGFloat)]
 
-    init(columns: Int, isWide: Bool) { (self.columns, self.isWide) = (columns, isWide) }
+    init(columns: Int, isWide: Bool, zoom: CGFloat) { (self.columns, self.isWide, narrow, comfortable) = (columns, isWide, 92 * zoom, 260 * zoom) }
 
     func makeCache(subviews: Subviews) -> Cache {
         (0..<columns).map { column in
@@ -59,7 +60,7 @@ private struct TableLayout: Layout {
             for index in stride(from: column, to: subviews.count, by: columns) {
                 let wish = subviews[index].sizeThatFits(.unspecified).width.rounded(.up)
                 // A header stays in one line, as long as it is not a sentence.
-                width.least = max(width.least, min(wish, index < columns ? Self.comfortable / 2 : Self.narrow))
+                width.least = max(width.least, min(wish, index < columns ? comfortable / 2 : narrow))
                 width.best = max(width.best, wish)
             }
             return width
@@ -67,7 +68,7 @@ private struct TableLayout: Layout {
     }
 
     private func widths(_ room: CGFloat?, _ cache: Cache) -> [CGFloat] {
-        if isWide { return cache.map { min($0.best, Self.comfortable) } }
+        if isWide { return cache.map { min($0.best, comfortable) } }
         let least = cache.map(\.least), sum = least.reduce(0, +)
         guard let room, room.isFinite, room > sum else { return least }
         let wishes = cache.map { $0.best - $0.least }, wanted = wishes.reduce(0, +), free = room - sum

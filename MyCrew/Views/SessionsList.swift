@@ -22,13 +22,13 @@ struct SessionsList: View {
                         .accessibilityAddTraits(row.id == selected ? .isSelected : [])
                         .overlay(alignment: .bottom) {
                             if index + 1 < rows.count, row.id != selected, rows[index + 1].id != selected {
-                                theme.border.frame(height: 1).padding(.leading, 14).padding(.trailing, 12)
+                                theme.border.zoomFrame(height: 1).zoomPadding(.leading, 14).zoomPadding(.trailing, 12)
                             }
                         }
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 12)
+            .zoomPadding(.horizontal, 8)
+            .zoomPadding(.bottom, 12)
         }
         .overlay { if rows.isEmpty { empty } }
         .refreshable { await app.refresh() }
@@ -48,7 +48,7 @@ private struct SessionRow: View {
     let isSelected: Bool
     let isUnread: Bool
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.isTight) private var isTight
 
     private var quiet: Color { isSelected ? theme.mutedOnSelected : theme.muted }
     private var last: String { row.lastMessage.firstPlainLine }
@@ -66,9 +66,9 @@ private struct SessionRow: View {
             }
             status
         }
-        .lineLimit(size.isAccessibilitySize ? 2 : 1)
-        .padding(.leading, 14).padding(.trailing, 12)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .lineLimit(isTight ? 2 : 1)
+        .zoomPadding(.leading, 14).zoomPadding(.trailing, 12)
+        .zoomFrame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
@@ -102,7 +102,7 @@ private struct SessionRow: View {
         case .failed: mark("circle-alert", theme.dangerText)
         case .done:
             HStack(spacing: 6) {
-                if isUnread { Circle().fill(theme.ok).frame(width: 8, height: 8) }
+                if isUnread { Circle().fill(theme.ok).zoomFrame(width: 8, height: 8) }
                 Text(verbatim: last).style(.row).foregroundStyle(quiet)
             }
         }
@@ -130,16 +130,16 @@ struct LoadingRows: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<6, id: \.self) { row in
                 VStack(alignment: .leading, spacing: 8) {
-                    Capsule().frame(width: 120 + CGFloat(row * 37 % 60), height: 9)
-                    Capsule().frame(width: 170, height: 7).opacity(0.6)
+                    Capsule().zoomFrame(width: 120 + CGFloat(row * 37 % 60), height: 9)
+                    Capsule().zoomFrame(width: 170, height: 7).opacity(0.6)
                 }
                 .foregroundStyle(theme.bgHover)
-                .frame(height: height)
+                .zoomFrame(height: height)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 22)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .zoomPadding(.horizontal, 22)
+        .zoomFrame(maxWidth: .infinity, alignment: .leading)
         .opacity(isShown ? 1 : 0)
         .task {
             try? await Task.sleep(for: .milliseconds(300))

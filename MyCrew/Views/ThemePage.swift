@@ -6,7 +6,7 @@ struct ThemePage: View {
     let back: () -> Void
     @EnvironmentObject private var themes: ThemeModel
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.isTight) private var isTight
     @Environment(\.horizontalSizeClass) private var width
     @ViewState private var edited: ThemeDraft?
     @ViewState private var deleted: OwnTheme?
@@ -15,26 +15,26 @@ struct ThemePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 follow
-                ThemePreview().padding(.top, 8)
-                SectionLabel("Mode").padding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
+                ThemePreview().zoomPadding(.top, 8)
+                SectionLabel("Mode").zoomPadding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
                 modes
-                if themes.mode == .scheduled { times.padding(.top, 4) }
-                SectionLabel("Theme").padding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
+                if themes.mode == .scheduled { times.zoomPadding(.top, 4) }
+                SectionLabel("Theme").zoomPadding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
                 grid(ThemeTable.builtIn)
                 if !themes.own.isEmpty {
-                    SectionLabel("Your themes").padding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
+                    SectionLabel("Your themes").zoomPadding(EdgeInsets(top: 18, leading: 4, bottom: 6, trailing: 4))
                     grid(themes.own)
                 }
                 Button { edited = ThemeDraft(copying: themes.table(themes.themeID) ?? ThemeTable.builtIn[0]) } label: {
-                    HStack(spacing: 6) { Icon("palette", 16); Text("Make your own colours") }.frame(maxWidth: .infinity)
+                    HStack(spacing: 6) { Icon("palette", 16); Text("Make your own colours") }.zoomFrame(maxWidth: .infinity)
                 }
                 .buttonStyle(CrewButton(.quiet))
-                .padding(.top, 12)
+                .zoomPadding(.top, 12)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: Size.settings)
-            .frame(maxWidth: .infinity)
+            .zoomPadding(.horizontal, 16)
+            .zoomPadding(.bottom, 24)
+            .zoomFrame(maxWidth: Size.settings)
+            .zoomFrame(maxWidth: .infinity)
             .belowFloatingTop()
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -44,7 +44,7 @@ struct ThemePage: View {
                 TitleCapsule(title: Text("Theme"))
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
+            .zoomPadding(.horizontal, 12)
         }
         .background(theme.bg.ignoresSafeArea())
         .accessibilityAction(.escape, back)
@@ -62,12 +62,12 @@ struct ThemePage: View {
             }
         }
         .tint(theme.accent)
-        .padding(.horizontal, 4)
-        .padding(.vertical, 4)
+        .zoomPadding(.horizontal, 4)
+        .zoomPadding(.vertical, 4)
     }
 
     private var modes: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: size.isAccessibilitySize ? 2 : 4)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: isTight ? 2 : 4)
         return LazyVGrid(columns: columns, spacing: 0) {
             ForEach(ThemeModel.Mode.allCases) { mode in
                 let isOn = themes.mode == mode
@@ -77,17 +77,17 @@ struct ThemePage: View {
                         Text(mode.label).style(.segment).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(isOn ? theme.textStrong : theme.text)
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .zoomPadding(.horizontal, 6)
+                    .zoomFrame(maxWidth: .infinity, minHeight: 34)
                     .overlay { if isOn { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.accent, lineWidth: 1.5) } }
-                    .padding(.vertical, 5)
+                    .zoomPadding(.vertical, 5)
                 }
                 .buttonStyle(ModeButton(isSelected: isOn))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 3)
-        .padding(.vertical, -2)
+        .zoomPadding(.horizontal, 3)
+        .zoomPadding(.vertical, -2)
         .background(theme.card, in: .rect(cornerRadius: Radius.option))
         .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(theme.border).allowsHitTesting(false) }
     }
@@ -97,7 +97,7 @@ struct ThemePage: View {
         @Environment(\.theme) private var theme
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .background { RoundedRectangle(cornerRadius: Radius.small).fill(isSelected || configuration.isPressed ? theme.accentSubtle : .clear).padding(.vertical, 5) }
+                .background { RoundedRectangle(cornerRadius: Radius.small).fill(isSelected || configuration.isPressed ? theme.accentSubtle : .clear).zoomPadding(.vertical, 5) }
                 .contentShape(.rect)
         }
     }
@@ -107,7 +107,7 @@ struct ThemePage: View {
             time("Light from", themes.lightFrom) { themes.choose(lightFrom: $0) }
             time("Dark from", themes.darkFrom) { themes.choose(darkFrom: $0) }
         }
-        .padding(.horizontal, 4)
+        .zoomPadding(.horizontal, 4)
     }
 
     private func time(_ title: LocalizedStringKey, _ minutes: Int, _ set: @escaping (Int) -> Void) -> some View {
@@ -118,11 +118,11 @@ struct ThemePage: View {
             let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
             set((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
         }, displayedComponents: .hourAndMinute) { Text(title).style(.setting).foregroundStyle(theme.text) }
-            .frame(minHeight: 50)
+            .zoomFrame(minHeight: 50)
     }
 
     private func grid(_ tables: [ThemeTable]) -> some View {
-        let count = size.isAccessibilitySize ? 2 : width == .regular ? 5 : 3
+        let count = isTight ? 2 : width == .regular ? 5 : 3
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: count), spacing: 8) {
             ForEach(tables) { table in
                 let isOn = themes.themeID == table.id
@@ -149,10 +149,10 @@ struct ThemePage: View {
             }
             .style(.tile)
             .foregroundStyle(isOn ? theme.textStrong : theme.text)
-            .padding(.horizontal, 4)
-            .padding(.bottom, 3)
+            .zoomPadding(.horizontal, 4)
+            .zoomPadding(.bottom, 3)
         }
-        .padding(4)
+        .zoomPadding(4)
         .background(isOn ? theme.accentSubtle : theme.card, in: .rect(cornerRadius: Radius.option))
         .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(isOn ? theme.accent : theme.border, lineWidth: isOn ? 2 : 1) }
     }
@@ -167,21 +167,21 @@ struct ThemePreview: View {
             VStack(alignment: .leading, spacing: 8) {
                 ThinkingRow()
                 InlineText(line: String(localized: "The cards have **more room** now."), style: .quote, look: TextLook(theme))
-                Text(verbatim: "+ padding: 24px;").style(.code).foregroundStyle(theme.diffAddText).padding(.horizontal, 8).padding(.vertical, 2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: "+ padding: 24px;").style(.code).foregroundStyle(theme.diffAddText).zoomPadding(.horizontal, 8).zoomPadding(.vertical, 2)
+                    .zoomFrame(maxWidth: .infinity, alignment: .leading)
                     .background(theme.diffAddBg, in: .rect(cornerRadius: Radius.small))
             }
             VStack(spacing: 10) {
-                Text("Looks good!").style(.body).foregroundStyle(theme.text).padding(.horizontal, 16).padding(.vertical, 8)
+                Text("Looks good!").style(.body).foregroundStyle(theme.text).zoomPadding(.horizontal, 16).zoomPadding(.vertical, 8)
                     .background(theme.card, in: .rect(cornerRadius: Radius.message))
                     .overlay { RoundedRectangle(cornerRadius: Radius.message).strokeBorder(theme.border) }
                 HStack(spacing: 6) { Icon("plus", 15); Text("New").style(.new) }.foregroundStyle(theme.accentFg)
-                    .frame(maxWidth: .infinity, minHeight: 28)
+                    .zoomFrame(maxWidth: .infinity, minHeight: 28)
                     .background(theme.accent, in: .rect(cornerRadius: Radius.small))
             }
             .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(12)
+        .zoomPadding(12)
         .overlay { RoundedRectangle(cornerRadius: Radius.message).strokeBorder(theme.border) }
         .accessibilityHidden(true)
     }
@@ -193,17 +193,17 @@ private struct ThemePicture: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Capsule().fill(theme.card).overlay { Capsule().strokeBorder(theme.border) }.frame(width: 40, height: 11).frame(maxWidth: .infinity, alignment: .trailing)
-            Capsule().fill(theme.text).frame(width: 66, height: 4)
-            Capsule().fill(theme.muted).frame(width: 47, height: 4)
+            Capsule().fill(theme.card).overlay { Capsule().strokeBorder(theme.border) }.zoomFrame(width: 40, height: 11).zoomFrame(maxWidth: .infinity, alignment: .trailing)
+            Capsule().fill(theme.text).zoomFrame(width: 66, height: 4)
+            Capsule().fill(theme.muted).zoomFrame(width: 47, height: 4)
             HStack(spacing: 4) {
-                Capsule().fill(theme.accent).frame(width: 24, height: 7)
-                Circle().fill(theme.ok).frame(width: 7, height: 7)
-                Circle().fill(theme.warn).frame(width: 7, height: 7)
+                Capsule().fill(theme.accent).zoomFrame(width: 24, height: 7)
+                Circle().fill(theme.ok).zoomFrame(width: 7, height: 7)
+                Circle().fill(theme.warn).zoomFrame(width: 7, height: 7)
             }
         }
-        .padding(6)
-        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
+        .zoomPadding(6)
+        .zoomFrame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
         .background(theme.bg, in: .rect(cornerRadius: Radius.small))
     }
 }

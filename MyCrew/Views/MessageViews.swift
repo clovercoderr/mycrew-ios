@@ -26,8 +26,8 @@ struct ItemView: View {
                     Icon("circle-alert", 12).foregroundStyle(theme.danger)
                     Text(verbatim: message.text).style(.body).foregroundStyle(theme.dangerText).textSelection(.enabled)
                 }
-                .padding(.vertical, 6)
-            case .notice: Text(verbatim: message.text).style(.note).foregroundStyle(theme.muted).padding(.vertical, 6)
+                .zoomPadding(.vertical, 6)
+            case .notice: Text(verbatim: message.text).style(.note).foregroundStyle(theme.muted).zoomPadding(.vertical, 6)
             default:
                 ReplyView(text: message.text, attachments: message.attachments, changes: message.changes, bot: bot)
                     .contextMenu { if bot != nil { menu(message) } }
@@ -55,16 +55,16 @@ struct ReplyView: View {
             if !text.isEmpty {
                 if bot == nil { MarkdownText(text: text, isStreaming: isStreaming) } else {
                     MarkdownText(text: text, isStreaming: isStreaming)
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .zoomPadding(.horizontal, 14).zoomPadding(.vertical, 8)
                         .background(theme.bgHover, in: .rect(cornerRadius: Radius.message))
-                        .padding(.trailing, 24)
+                        .zoomPadding(.trailing, 24)
                 }
             }
             ForEach(changes) { FileChangeView(change: $0) }
             ForEach(attachments) { AttachmentView(file: FilePath(path: $0.path), label: $0.name) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, bot == nil ? 6 : 8)
+        .zoomFrame(maxWidth: .infinity, alignment: .leading)
+        .zoomPadding(.vertical, bot == nil ? 6 : 8)
     }
 }
 
@@ -91,14 +91,14 @@ struct OwnMessage: View {
                     if !text.isEmpty { MarkdownText(text: text, isOwn: true, look: look) }
                 }
                 .foregroundStyle(bot == nil ? theme.text : theme.accentFg)
-                .padding(.horizontal, 16).padding(.vertical, 8)
+                .zoomPadding(.horizontal, 16).zoomPadding(.vertical, 8)
                 .background(bot == nil ? theme.card : theme.accent, in: shape)
                 .overlay { if bot == nil, theme.cardNeedsBorder { shape.strokeBorder(theme.border) } }
             }
         }
-        .padding(.leading, bot == nil ? 0 : 24)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.top, bot == nil ? 8 : 4).padding(.bottom, bot == nil ? 0 : 8)
+        .zoomPadding(.leading, bot == nil ? 0 : 24)
+        .zoomFrame(maxWidth: .infinity, alignment: .trailing)
+        .zoomPadding(.top, bot == nil ? 8 : 4).zoomPadding(.bottom, bot == nil ? 0 : 8)
     }
 }
 
@@ -116,16 +116,16 @@ struct OutgoingView: View {
                 .opacity(message.state == .sending ? 0.6 : 1)
             switch message.state {
             case .sending, .unconfirmed: EmptyView()
-            case .queued: Text("Sends next").style(.small).foregroundStyle(theme.muted).padding(.top, 4)
+            case .queued: Text("Sends next").style(.small).foregroundStyle(theme.muted).zoomPadding(.top, 4)
             case .failed:
                 HStack(spacing: 4) {
                     Icon("circle-alert", 12).foregroundStyle(theme.danger)
                     Text("Not sent").style(.small).foregroundStyle(theme.dangerText)
                     Button("Retry") { chat.retry(message) }.buttonStyle(CrewButton(.text)).disabled(!app.canAct)
-                    Button("Discard") { chat.discard(message) }.buttonStyle(CrewButton(.text)).padding(.leading, -16)
+                    Button("Discard") { chat.discard(message) }.buttonStyle(CrewButton(.text)).zoomPadding(.leading, -16)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .zoomFrame(maxWidth: .infinity, alignment: .trailing)
     }
 }

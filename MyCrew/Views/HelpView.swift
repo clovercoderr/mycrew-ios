@@ -14,9 +14,9 @@ struct HelpView: View {
     var body: some View {
         ScrollView {
             Group { if let way { steps(way) } else { choices } }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 8)
+                .zoomFrame(maxWidth: .infinity, alignment: .leading)
+                .zoomPadding(.horizontal, 24)
+                .zoomPadding(.vertical, 8)
                 .belowFloatingTop()
         }
         .floatingTop {
@@ -24,7 +24,7 @@ struct HelpView: View {
                 if way == nil { FloatingButton("Close", "x") { dismiss() } } else { FloatingButton("Back", "chevron-left") { withAnimation(Motion.leave) { way = nil } } }
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .zoomPadding(12)
         }
         .safeAreaInset(edge: .bottom) {
             if let way {
@@ -34,8 +34,8 @@ struct HelpView: View {
                         Button("Get Tailscale") { openURL(store) }.buttonStyle(CrewButton(.text, isBig: true))
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 8)
+                .zoomPadding(.horizontal, 24)
+                .zoomPadding(.bottom, 8)
             }
         }
         .background(theme.bg.ignoresSafeArea())
@@ -73,7 +73,7 @@ struct HelpView: View {
                 Icon("chevron-right", 15).foregroundStyle(theme.mutedStrong)
             }
             .multilineTextAlignment(.leading)
-            .padding(16)
+            .zoomPadding(16)
             .background(theme.card, in: .rect(cornerRadius: Radius.message))
             .overlay { RoundedRectangle(cornerRadius: Radius.message).strokeBorder(theme.border) }
         }
@@ -82,7 +82,7 @@ struct HelpView: View {
 
     private func heading(_ title: LocalizedStringKey) -> some View { Text(title).style(.card).foregroundStyle(theme.textStrong) }
     private func badge(_ tag: LocalizedStringKey) -> some View {
-        Text(tag).style(.tag).foregroundStyle(theme.badgeText).padding(.horizontal, 8).background(theme.accentSubtle, in: .rect(cornerRadius: Radius.badge)).fixedSize()
+        Text(tag).style(.tag).foregroundStyle(theme.badgeText).zoomPadding(.horizontal, 8).background(theme.accentSubtle, in: .rect(cornerRadius: Radius.badge)).fixedSize()
     }
 
     @ViewBuilder private func steps(_ way: Way) -> some View {

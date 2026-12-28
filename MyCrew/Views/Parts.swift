@@ -11,7 +11,7 @@ struct Icon: View {
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
-    var body: some View { Image(name).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true) }
+    var body: some View { Image(name).resizable().scaledToFit().zoomFrame(width: size, height: size).accessibilityHidden(true) }
 }
 
 /// A turn per 1.2 s, or still for people who turned motion off.
@@ -35,7 +35,7 @@ struct PulsingDot: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 20, paused: isStill)) { context in
             let wave = cos(context.date.timeIntervalSinceReferenceDate / 1.6 * 2 * .pi)
-            Circle().fill(color).frame(width: size, height: size).opacity(isStill ? 1 : 0.7 + 0.3 * wave)
+            Circle().fill(color).zoomFrame(width: size, height: size).opacity(isStill ? 1 : 0.7 + 0.3 * wave)
         }
         .accessibilityHidden(true)
     }
@@ -52,7 +52,7 @@ struct CrewButton: ButtonStyle {
     var isBusy = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.isTight) private var isTight
 
     init(_ kind: Kind, isBig: Bool = false, isBusy: Bool = false) { (self.kind, self.isBig, self.isBusy) = (kind, isBig, isBusy) }
 
@@ -65,8 +65,8 @@ struct CrewButton: ButtonStyle {
         .style(isBig ? .bigButton : .button)
         .multilineTextAlignment(.center)
         .foregroundStyle(color)
-        .padding(.horizontal, 16)
-        .frame(maxWidth: isBig || size.isAccessibilitySize ? .infinity : nil, minHeight: isBig ? Size.bigButton : Size.tap)
+        .zoomPadding(.horizontal, 16)
+        .zoomFrame(maxWidth: isBig || isTight ? .infinity : nil, minHeight: isBig ? Size.bigButton : Size.tap)
         .background(kind == .main ? theme.accent : kind == .reject ? theme.warn.opacity(0.12) : .clear, in: shape)
         .overlay { if kind == .quiet || kind == .reject { shape.strokeBorder(kind == .quiet ? theme.border : theme.borderStrong) } }
         .opacity(!isEnabled && !isBusy ? 0.3 : configuration.isPressed ? kind == .main ? 0.85 : 0.6 : 1)
@@ -90,7 +90,7 @@ struct IconButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(minWidth: width, minHeight: height)
+            .zoomFrame(minWidth: width, minHeight: height)
             .opacity(!isEnabled ? 0.3 : configuration.isPressed ? 0.6 : 1)
             .contentShape(.rect)
     }
@@ -101,18 +101,24 @@ struct FloatingButton: View {
     let title: LocalizedStringKey
     let icon: String
     var size: CGFloat = Size.tap
+    /// A dot at the icon: somebody waits. It is part of the content, as the glass covers anything laid over the button.
+    var isMarked = false
     let act: () -> Void
     @Environment(\.theme) private var theme
 
-    init(_ title: LocalizedStringKey, _ icon: String, size: CGFloat = Size.tap, act: @escaping () -> Void) { (self.title, self.icon, self.size, self.act) = (title, icon, size, act) }
+    init(_ title: LocalizedStringKey, _ icon: String, size: CGFloat = Size.tap, isMarked: Bool = false, act: @escaping () -> Void) {
+        (self.title, self.icon, self.size, self.isMarked, self.act) = (title, icon, size, isMarked, act)
+    }
 
     var body: some View {
         Button(action: act) {
-            Icon(icon, 18).foregroundStyle(theme.textStrong).frame(minWidth: size, minHeight: size).contentShape(.circle)
+            Icon(icon, 18).foregroundStyle(theme.textStrong)
+                .overlay(alignment: .topTrailing) { if isMarked { Circle().fill(theme.warn).zoomFrame(width: 8, height: 8).zoomOffset(x: 5, y: -4) } }
+                .zoomFrame(minWidth: size, minHeight: size).contentShape(.circle)
         }
         .buttonStyle(.plain)
         .glass(.circle, isInteractive: true)
-        .frame(minWidth: Size.tap, minHeight: Size.tap)
+        .zoomFrame(minWidth: Size.tap, minHeight: Size.tap)
         .accessibilityLabel(title)
     }
 }
@@ -124,10 +130,10 @@ struct TitleCapsule: View {
 
     var body: some View {
         title.style(.title).foregroundStyle(theme.textStrong).lineLimit(1)
-            .padding(.horizontal, 18)
-            .frame(minHeight: Size.tap)
+            .zoomPadding(.horizontal, 18)
+            .zoomFrame(minHeight: Size.tap)
             .glass(.rect(cornerRadius: Radius.card))
-            .frame(maxWidth: 300, alignment: .leading)
+            .zoomFrame(maxWidth: 300, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("title")
     }
@@ -155,7 +161,7 @@ struct ColorTile: View {
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 30
 
     var body: some View {
-        Icon(icon, iconSize).foregroundStyle(.white).frame(width: size, height: size).background(color, in: .rect(cornerRadius: Radius.small)).accessibilityHidden(true)
+        Icon(icon, iconSize).foregroundStyle(.white).zoomFrame(width: size, height: size).background(color, in: .rect(cornerRadius: Radius.small)).accessibilityHidden(true)
     }
 }
 
@@ -197,10 +203,10 @@ struct TroubleBar: View {
             Icon(icon, 15).foregroundStyle(color)
             Text(text).style(.card).foregroundStyle(theme.text)
             Spacer(minLength: 0)
-            Button(action, action: act).buttonStyle(CrewButton(.text)).padding(.trailing, -12)
+            Button(action, action: act).buttonStyle(CrewButton(.text)).zoomPadding(.trailing, -12)
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: Size.tap)
+        .zoomPadding(.horizontal, 12)
+        .zoomFrame(minHeight: Size.tap)
         .glass(.rect(cornerRadius: Radius.signIn))
     }
 
@@ -209,8 +215,8 @@ struct TroubleBar: View {
             Text(title).style(.card).foregroundStyle(theme.textStrong)
             Text(text).style(.note).foregroundStyle(theme.mutedOnGlass)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .zoomFrame(maxWidth: .infinity, alignment: .leading)
+        .zoomPadding(12)
         .glass(.rect(cornerRadius: Radius.signIn))
         .accessibilityElement(children: .combine)
     }
@@ -228,10 +234,10 @@ struct Hint: View {
         VStack(spacing: 4) {
             Text(title).style(text == nil ? .search : .rowTitle).foregroundStyle(text == nil ? theme.muted : theme.textStrong)
             if let text { Text(text).style(.note).foregroundStyle(theme.muted) }
-            if let action { Button(action, action: act).buttonStyle(CrewButton(.quiet)).padding(.top, 8) }
+            if let action { Button(action, action: act).buttonStyle(CrewButton(.quiet)).zoomPadding(.top, 8) }
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 24)
+        .zoomPadding(.horizontal, 24)
     }
 }
 

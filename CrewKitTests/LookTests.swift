@@ -159,4 +159,23 @@ final class LookTests: XCTestCase {
         XCTAssertEqual("**Bold** text\n\n- one\n```\ncode".plainLines, "Bold text · one · code")
         XCTAssertEqual("# Title\nmore".firstPlainLine, "Title")
     }
+
+    func testSizesStayInTheirLimitsAndOldChoicesCarryOver() throws {
+        XCTAssertEqual([10, 85.4, 117.6, 400].map(ChatScale.limited), [85, 85, 118, 200])
+        let store = try XCTUnwrap(UserDefaults(suiteName: "sizes"))
+        for (old, new) in [(-1, 90), (0, nil), (2, 125), (4, 165)] as [(Int, Int?)] {
+            store.removePersistentDomain(forName: "sizes")
+            store.set(old, forKey: "chatTextSize")
+            ChatScale.takeOver(store)
+            XCTAssertEqual(store.object(forKey: Preference.chatScale) as? Int, new)
+            XCTAssertNil(store.object(forKey: "chatTextSize"))
+        }
+        XCTAssertEqual(AppZoom.factor(150, width: 402), 1.5)
+        XCTAssertEqual(AppZoom.factor(150, width: 375), 1.5)
+        XCTAssertEqual(AppZoom.factor(150, width: 300), 1.2, "a narrow window")
+        XCTAssertEqual(AppZoom.factor(110, width: 200), 1, "never smaller than normal for that")
+        XCTAssertEqual(AppZoom.factor(85, width: 200), 0.85)
+        XCTAssertNil(AppZoom.next(after: 150))
+        XCTAssertEqual(AppZoom.next(before: 100), 90)
+    }
 }

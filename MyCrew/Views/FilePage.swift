@@ -30,6 +30,7 @@ private struct FileView: View {
     let back: () -> Void
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
+    @Environment(\.zoom) private var zoom
     @ViewState private var state = Phase.loading
     /// The file on this device, under its own name, for sharing and Quick Look.
     @ViewState private var copy: URL?
@@ -49,16 +50,16 @@ private struct FileView: View {
                 Spacer(minLength: 0)
                 if let copy {
                     ShareLink(item: copy) {
-                        Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .medium)).foregroundStyle(theme.textStrong)
-                            .frame(width: Size.tap, height: Size.tap).contentShape(.circle)
+                        Image(systemName: "square.and.arrow.up").font(.system(size: 17 * zoom, weight: .medium)).foregroundStyle(theme.textStrong)
+                            .zoomFrame(width: Size.tap, height: Size.tap).contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .glass(.circle, isInteractive: true)
                     .accessibilityLabel("Share")
                 }
             }
-            .padding(12)
-            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .zoomPadding(12)
+            content.zoomFrame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .task { await load() }
         .accessibilityElement(children: .contain)
@@ -74,13 +75,13 @@ private struct FileView: View {
         case .other(let url): QuickLookView(url: url).ignoresSafeArea(edges: .bottom)
         case .text(let text, let isMarkdown, let note):
             VStack(spacing: 0) {
-                if let note { note.style(.note).foregroundStyle(theme.muted).padding(.horizontal, Size.chatEdge).padding(.bottom, 8) }
+                if let note { note.style(.note).foregroundStyle(theme.muted).zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.bottom, 8) }
                 if isMarkdown {
                     ScrollView {
                         MarkdownText(text: text)
                             .textSelection(.enabled)
-                            .padding(.horizontal, Size.chatEdge).padding(.vertical, 8)
-                            .frame(maxWidth: Size.reading).frame(maxWidth: .infinity)
+                            .zoomPadding(.horizontal, Size.chatEdge).zoomPadding(.vertical, 8)
+                            .zoomFrame(maxWidth: Size.reading).zoomFrame(maxWidth: .infinity)
                     }
                 } else { TextFileView(text: text, line: file.line).ignoresSafeArea(edges: .bottom) }
             }
@@ -134,7 +135,9 @@ private struct TextFileView: UIViewRepresentable {
     let text: String
     let line: Int?
     @Environment(\.theme) private var theme
-    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 12
+    @ScaledMetric(relativeTo: .footnote) private var standard: CGFloat = 12
+    @Environment(\.zoom) private var zoom
+    private var size: CGFloat { standard * zoom }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()

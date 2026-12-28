@@ -21,8 +21,8 @@ struct BotsList: View {
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 12)
+            .zoomPadding(.horizontal, 8)
+            .zoomPadding(.bottom, 12)
         }
         .overlay { if rows.isEmpty { empty } }
         .refreshable { await app.refresh() }
@@ -50,11 +50,19 @@ private struct BotRow: View {
         return [bot.name, word, last].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
+    private var workingDot: some View {
+        ZStack {
+            Circle().fill(theme.bgElevated).zoomFrame(width: 14, height: 14)
+            Circle().fill(theme.ok).zoomFrame(width: 10, height: 10)
+        }
+        .zoomOffset(x: 3, y: 3)
+    }
+
     var body: some View {
         let quiet = isSelected ? theme.mutedOnSelected : theme.muted
         HStack(spacing: 10) {
             BotFace(bot: bot, isWorking: state == .running).overlay(alignment: .bottomTrailing) {
-                if state == .running { Circle().fill(theme.ok).frame(width: 10, height: 10).padding(2).background(theme.bgElevated, in: .circle).offset(x: 3, y: 3) }
+                if state == .running { workingDot }
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: bot.name).style(.rowTitle).foregroundStyle(theme.isDark ? theme.textStrong : theme.text)
@@ -62,13 +70,13 @@ private struct BotRow: View {
             }
             Spacer(minLength: 0)
             if state == .waiting {
-                Circle().fill(theme.warn).frame(width: 8, height: 8)
+                Circle().fill(theme.warn).zoomFrame(width: 8, height: 8)
                 Text("Needs you").style(.row).foregroundStyle(quiet).fixedSize()
             }
         }
         .lineLimit(1)
-        .padding(.leading, 14).padding(.trailing, 12)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .zoomPadding(.leading, 14).zoomPadding(.trailing, 12)
+        .zoomFrame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
@@ -96,7 +104,7 @@ struct BotChatView: View {
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zoomFrame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) { TopBar(title: nil, bot: bot, botState: nil) }
             }
         }

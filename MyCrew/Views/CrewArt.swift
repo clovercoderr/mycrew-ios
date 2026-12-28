@@ -18,6 +18,7 @@ struct BotFace: View {
     var isWorking = false
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
+    @Environment(\.zoom) private var zoom
     @ViewState private var picture: UIImage?
     private static let pictures = NSCache<NSString, UIImage>()
 
@@ -28,7 +29,7 @@ struct BotFace: View {
 
     var body: some View {
         drawing
-            .frame(width: size, height: size)
+            .zoomFrame(width: size, height: size)
             .background(theme.bgElevated)
             .clipShape(.circle)
             .overlay { Circle().strokeBorder(theme.border) }
@@ -44,7 +45,7 @@ struct BotFace: View {
 
     @ViewBuilder private var drawing: some View {
         if let picture, key != nil { Image(uiImage: picture).resizable().scaledToFill() } else if UIImage(named: "face-body") == nil {
-            Text(verbatim: String(bot.name.prefix(1)).uppercased()).font(TextStyle.rowTitle.font(size * 0.42)).foregroundStyle(theme.text)
+            Text(verbatim: String(bot.name.prefix(1)).uppercased()).font(TextStyle.rowTitle.font(size * 0.42 * zoom)).foregroundStyle(theme.text)
         } else {
             switch bot.face {
             case .pose(let name, let color): Moving(isOn: isWorking, size: size) { Image(CrewArt.pose(name)).resizable() }.background(CrewArt.color(color))
@@ -102,10 +103,10 @@ private struct Moving<Drawing: View>: View {
                 let up = (1 - cos(time * 2 * .pi / 2.4)) / 2, side = -cos(time * 2 * .pi / (2.4 * 1.85))
                 drawing
                     .scaleEffect(x: 1.02 - 0.03 * up, y: 0.98 + 0.04 * up, anchor: UnitPoint(x: 0.5, y: 985 / 1200))
-                    .offset(y: (5 - 19 * up) / 1200 * size)
+                    .zoomOffset(y: (5 - 19 * up) / 1200 * size)
                     .rotationEffect(.degrees(1.6 * side), anchor: UnitPoint(x: 0.5, y: 620 / 1200))
                     .scaleEffect(0.97)
-                    .offset(y: 12 / 1200 * size)
+                    .zoomOffset(y: 12 / 1200 * size)
             }
         } else { drawing }
     }
@@ -178,7 +179,7 @@ struct ThinkingGhosts: View {
                         ghost(Self.pose(place, layer: 0, set: round + (point * Self.cycle >= 2 ? 1 : 0)), Self.first.value(at: point))
                         if !isStill { ghost(Self.pose(place, layer: 1, set: round + (point * Self.cycle >= 0.8 ? 1 : 0)), Self.second.value(at: point)) }
                     }
-                    .frame(width: 14, height: 14)
+                    .zoomFrame(width: 14, height: 14)
                 }
             }
         }
@@ -187,7 +188,7 @@ struct ThinkingGhosts: View {
     }
 
     private func ghost(_ pose: Int, _ look: Look) -> some View {
-        Image("pose-\(pose)").resizable().scaledToFit().scaleEffect(look.size).offset(y: look.y).opacity(look.opacity)
+        Image("pose-\(pose)").resizable().scaledToFit().scaleEffect(look.size).zoomOffset(y: look.y).opacity(look.opacity)
     }
 
     /// Two rows of four, always different from each other and from the ones before.
@@ -232,7 +233,7 @@ struct ThinkingRow: View {
             ThinkingGhosts()
             Text("Thinking…").style(.thinking).foregroundStyle(theme.muted)
         }
-        .padding(.vertical, 2)
+        .zoomPadding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Thinking")
     }

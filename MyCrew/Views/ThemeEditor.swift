@@ -96,7 +96,7 @@ struct ThemeEditor: View {
         ScrollView {
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
-                    field("Emoji", $draft.emoji, limit: 4, theme).multilineTextAlignment(.center).frame(width: 52)
+                    field("Emoji", $draft.emoji, limit: 4, theme).multilineTextAlignment(.center).zoomFrame(width: 52)
                     field("Theme name", $draft.name, limit: 60, theme)
                 }
                 mode(theme)
@@ -104,17 +104,17 @@ struct ThemeEditor: View {
                 VStack(spacing: 0) {
                     ForEach(ThemeDraft.Part.allCases) { part in
                         row(part, theme)
-                        if part != .problem { Rectangle().fill(theme.border).frame(height: 1).accessibilityHidden(true) }
+                        if part != .problem { Rectangle().fill(theme.border).zoomFrame(height: 1).accessibilityHidden(true) }
                     }
                 }
-                .padding(.horizontal, 14)
+                .zoomPadding(.horizontal, 14)
                 .background(theme.card, in: .rect(cornerRadius: Radius.message))
                 .overlay { RoundedRectangle(cornerRadius: Radius.message).strokeBorder(theme.border).allowsHitTesting(false) }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: Size.settings)
-            .frame(maxWidth: .infinity)
+            .zoomPadding(.horizontal, 16)
+            .zoomPadding(.vertical, 8)
+            .zoomFrame(maxWidth: Size.settings)
+            .zoomFrame(maxWidth: .infinity)
             .belowFloatingTop()
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -127,13 +127,13 @@ struct ThemeEditor: View {
                 Button {
                     save(draft.theme)
                     dismiss()
-                } label: { Text("Save").style(.title).foregroundStyle(theme.accentFg).padding(.horizontal, 18).frame(minHeight: Size.tap).background(theme.accent, in: .capsule) }
+                } label: { Text("Save").style(.title).foregroundStyle(theme.accentFg).zoomPadding(.horizontal, 18).zoomFrame(minHeight: Size.tap).background(theme.accent, in: .capsule) }
                     .buttonStyle(.plain)
                     .disabled(!canSave)
                     .opacity(canSave ? 1 : 0.3)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
+            .zoomPadding(.horizontal, 12)
+            .zoomPadding(.top, 12)
         }
         .background(theme.bg.ignoresSafeArea())
         .themed(theme)
@@ -147,8 +147,8 @@ struct ThemeEditor: View {
             .style(.body)
             .foregroundStyle(theme.text)
             .onChange(of: text.wrappedValue) { if text.wrappedValue.count > limit { text.wrappedValue = String(text.wrappedValue.prefix(limit)) } }
-            .padding(.horizontal, 12)
-            .frame(minHeight: Size.tap)
+            .zoomPadding(.horizontal, 12)
+            .zoomFrame(minHeight: Size.tap)
             .background(theme.card, in: .rect(cornerRadius: Radius.option))
             .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(theme.border).allowsHitTesting(false) }
     }
@@ -159,14 +159,14 @@ struct ThemeEditor: View {
                 Button { isDark = dark } label: {
                     HStack(spacing: 6) { Icon(dark ? "moon" : "sun", 14); Text(dark ? "Dark" : "Light").style(.segment) }
                         .foregroundStyle(isDark == dark ? theme.textStrong : theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .zoomFrame(maxWidth: .infinity, minHeight: 34)
                         .overlay { if isDark == dark { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.accent, lineWidth: 1.5) } }
                 }
                 .buttonStyle(RowButton(isSelected: isDark == dark))
                 .accessibilityAddTraits(isDark == dark ? .isSelected : [])
             }
         }
-        .padding(3)
+        .zoomPadding(3)
         .background(theme.card, in: .rect(cornerRadius: Radius.option))
         .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(theme.border).allowsHitTesting(false) }
     }
@@ -187,7 +187,7 @@ struct ThemeEditor: View {
             Text(verbatim: color.css).style(.code).foregroundStyle(theme.muted).accessibilityHidden(true)
             ColorPicker(selection: Binding { color.color } set: { draft.set(part, RGBA($0), isDark: isDark) }, supportsOpacity: false) { Text(title) }.labelsHidden()
         }
-        .frame(minHeight: 48)
+        .zoomFrame(minHeight: 48)
     }
 
     private func words(_ part: ThemeDraft.Part) -> (LocalizedStringKey, LocalizedStringKey?) {

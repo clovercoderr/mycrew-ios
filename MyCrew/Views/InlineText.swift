@@ -27,6 +27,7 @@ struct InlineText: View {
     @ScaledMetric private var extra: CGFloat
     @Environment(\.theme) private var theme
     @Environment(\.quoteText) private var quote
+    @Environment(\.zoom) private var zoom
 
     init(_ text: AttributedString, style: TextStyle, look: TextLook, side: Markdown.Table.Side = .left) {
         (self.text, self.style, self.look, self.side) = (text, style, look, side)
@@ -40,7 +41,7 @@ struct InlineText: View {
     }
 
     var body: some View {
-        if let quote { SelectableText(text: selectable, accent: UIColor(theme.accent), quote: quote).padding(.vertical, extra / 2) } else {
+        if let quote { SelectableText(text: selectable, accent: UIColor(theme.accent), quote: quote).zoomPadding(.vertical, extra / 2) } else {
             Text(formatted).style(style).foregroundStyle(look.text)
                 .multilineTextAlignment(side == .center ? .center : side == .right ? .trailing : .leading)
         }
@@ -48,9 +49,9 @@ struct InlineText: View {
 
     private func font(_ kind: InlinePresentationIntent) -> UIFont {
         let isBold = kind.contains(.stronglyEmphasized)
-        if kind.contains(.code) { return (isBold ? style.mono().bold() : style.mono()).uiFont(size - 1) }
+        if kind.contains(.code) { return (isBold ? style.mono().bold() : style.mono()).uiFont((size - 1) * zoom) }
         // Italic inside a quote stands upright again.
-        return (isBold ? style.bold() : style).uiFont(size, isSlanted: look.isSlanted != kind.contains(.emphasized))
+        return (isBold ? style.bold() : style).uiFont(size * zoom, isSlanted: look.isSlanted != kind.contains(.emphasized))
     }
 
     private var formatted: AttributedString {
@@ -70,7 +71,7 @@ struct InlineText: View {
     /// The same look for a text view, which can select a part.
     private var selectable: NSAttributedString {
         let whole = NSMutableAttributedString(), lines = NSMutableParagraphStyle()
-        lines.lineSpacing = extra
+        lines.lineSpacing = extra * zoom
         lines.alignment = side == .center ? .center : side == .right ? .right : .natural
         for run in text.runs {
             let kind = run.inlinePresentationIntent ?? []

@@ -11,10 +11,10 @@ struct ConnectView: View {
 
     var body: some View {
         content
-            .frame(maxWidth: Size.column)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .zoomFrame(maxWidth: Size.column)
+            .zoomFrame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.bg.ignoresSafeArea())
-            .overlay(alignment: .topLeading) { if let close { FloatingButton("Close", "x", act: close).padding(12) } }
+            .overlay(alignment: .topLeading) { if let close { FloatingButton("Close", "x", act: close).zoomPadding(12) } }
             .sheet(isPresented: $showsHelp) { HelpView { showsHelp = false; connector.isScanning = true }.themed(theme) }
             .fullScreenCover(isPresented: $connector.isScanning) { ScannerView(connector: connector).noLinkAlert(connector).themed(theme) }
             .sheet(isPresented: $connector.showsDomainPage) {
@@ -85,7 +85,7 @@ struct ConnectView: View {
                 }
                 ScrollView { VStack(spacing: 32) { welcome; startButtons } }
             }
-            .padding(.horizontal, 24)
+            .zoomPadding(.horizontal, 24)
         } else {
             StateScreen(icon: "key-round", color: theme.accent, title: "Please sign in again",
                         text: "Your sign-in has ended. Your sessions are still there. Scan a new code from your Mac.") {
@@ -97,16 +97,16 @@ struct ConnectView: View {
 
     private var welcome: some View {
         VStack(spacing: 0) {
-            Image("Logo").resizable().frame(width: 80, height: 80).clipShape(.rect(cornerRadius: 80 * Radius.appIcon)).accessibilityHidden(true)
-            Text(verbatim: "MyCrew").style(.appName).foregroundStyle(theme.textStrong).accessibilityAddTraits(.isHeader).padding(.top, 20)
+            Image("Logo").resizable().zoomFrame(width: 80, height: 80).clipShape(.rect(cornerRadius: 80 * Radius.appIcon)).accessibilityHidden(true)
+            Text(verbatim: "MyCrew").style(.appName).foregroundStyle(theme.textStrong).accessibilityAddTraits(.isHeader).zoomPadding(.top, 20)
             Text(UIDevice.current.userInterfaceIdiom == .pad ? "Connect this iPad to Kiro Crew on your Mac." : "Connect this iPhone to Kiro Crew on your Mac.")
-                .style(.body).foregroundStyle(theme.muted).multilineTextAlignment(.center).padding(.top, 8)
+                .style(.body).foregroundStyle(theme.muted).multilineTextAlignment(.center).zoomPadding(.top, 8)
             VStack(alignment: .leading, spacing: 16) {
                 NumberedStep(1, "Open Kiro Crew on your Mac and click “Connect your phone”.")
                 NumberedStep(2, "Show the QR code and scan it.")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 32)
+            .zoomFrame(maxWidth: .infinity, alignment: .leading)
+            .zoomPadding(.top, 32)
         }
     }
 
@@ -123,7 +123,7 @@ struct ConnectView: View {
             }
             .buttonStyle(IconButton())
         }
-        .padding(.bottom, 8)
+        .zoomPadding(.bottom, 8)
     }
 }
 
@@ -140,8 +140,8 @@ struct PasteLink: View {
                 .accessibilityIdentifier("paste-link")
             Text("Paste the link from Kiro Crew").style(.note).foregroundStyle(theme.muted)
         }
-        .frame(minHeight: Size.bigButton)
-        .padding(.top, 6)
+        .zoomFrame(minHeight: Size.bigButton)
+        .zoomPadding(.top, 6)
     }
 }
 
@@ -166,27 +166,27 @@ struct StateScreen<Actions: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Icon(icon, 26).foregroundStyle(color).frame(width: 56, height: 56).background(color.opacity(0.14), in: .rect(cornerRadius: Radius.message))
-                Text(title).style(.stateTitle).foregroundStyle(theme.textStrong).accessibilityAddTraits(.isHeader).padding(.top, 20)
-                Text(text).style(.body).foregroundStyle(theme.muted).padding(.top, 10)
+                Icon(icon, 26).foregroundStyle(color).zoomFrame(width: 56, height: 56).background(color.opacity(0.14), in: .rect(cornerRadius: Radius.message))
+                Text(title).style(.stateTitle).foregroundStyle(theme.textStrong).accessibilityAddTraits(.isHeader).zoomPadding(.top, 20)
+                Text(text).style(.body).foregroundStyle(theme.muted).zoomPadding(.top, 10)
                 if !host.isEmpty {
                     HStack(spacing: 6) { Icon("lock", 12); Text(verbatim: host).style(.tile).foregroundStyle(theme.text).lineLimit(1).truncationMode(.middle) }
                         .foregroundStyle(theme.muted)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 30)
+                        .zoomPadding(.horizontal, 12)
+                        .zoomFrame(minHeight: 30)
                         .background(theme.bgElevated, in: .rect(cornerRadius: Radius.small))
                         .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }
-                        .padding(.top, 16)
+                        .zoomPadding(.top, 16)
                 }
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+            .zoomPadding(.horizontal, 32)
+            .zoomPadding(.vertical, 24)
+            .zoomFrame(maxWidth: .infinity)
         }
         .defaultScrollAnchor(.center)
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { VStack(spacing: 4) { actions }.padding(.horizontal, 24).padding(.bottom, 8) }
+        .safeAreaInset(edge: .bottom) { VStack(spacing: 4) { actions }.zoomPadding(.horizontal, 24).zoomPadding(.bottom, 8) }
     }
 }
 
@@ -199,13 +199,13 @@ struct NumberedStep: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(verbatim: "\(number)").style(.rowTitle).foregroundStyle(theme.badgeText).frame(minWidth: 28, minHeight: 28)
+            Text(verbatim: "\(number)").style(.rowTitle).foregroundStyle(theme.badgeText).zoomFrame(minWidth: 28, minHeight: 28)
                 .background(theme.accentSubtle, in: .rect(cornerRadius: Radius.search))
             VStack(alignment: .leading, spacing: 0) {
                 Text(text).style(.setting).foregroundStyle(theme.text)
                 if let note { Text(note).style(.note).foregroundStyle(theme.muted) }
             }
-            .padding(.top, 3)
+            .zoomPadding(.top, 3)
         }
         .accessibilityElement(children: .combine)
     }

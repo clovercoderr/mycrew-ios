@@ -17,25 +17,25 @@ struct MessageActions: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if !isOwn { time.padding(.trailing, 4) }
+            if !isOwn { time.zoomPadding(.trailing, 4) }
             if chat.owner == nil { Button(action: quote) {
                 if isQuoted {
                     HStack(spacing: 6) {
                         Icon("check", 14).foregroundStyle(theme.ok)
                         Text("Quoted").style(.small)
                     }
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 28)
+                    .zoomPadding(.horizontal, 10)
+                    .zoomFrame(minHeight: 28)
                     .background(theme.bgHover, in: .rect(cornerRadius: Radius.small))
                 } else { Icon("quote", 16) }
             }
             .buttonStyle(IconButton(width: 36))
             .accessibilityLabel(isQuoted ? "Quoted" : "Quote message") }
             CopyButton(text: message.plainText, label: "Copy message", width: 36)
-            if isOwn { time.padding(.leading, 2) }
+            if isOwn { time.zoomPadding(.leading, 2) }
         }
         .foregroundStyle(theme.muted)
-        .frame(maxWidth: .infinity, minHeight: 40, alignment: isOwn ? .trailing : .leading)
+        .zoomFrame(maxWidth: .infinity, minHeight: 40, alignment: isOwn ? .trailing : .leading)
     }
 
     @ViewBuilder private var time: some View {
@@ -79,12 +79,12 @@ struct ComposerQuote: View {
         HStack(spacing: 0) {
             Button(action: open) {
                 HStack(spacing: 10) {
-                    Capsule().fill(theme.accent).frame(width: 3)
+                    Capsule().fill(theme.accent).zoomFrame(width: 3)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
                             Icon("quote", 12).foregroundStyle(theme.accentText)
                             Text("Quoting \(quote.shownName)").style(.smallStrong).foregroundStyle(theme.accentText)
-                            Text(verbatim: quote.shownTime).style(.small).foregroundStyle(theme.muted).padding(.leading, -4)
+                            Text(verbatim: quote.shownTime).style(.small).foregroundStyle(theme.muted).zoomPadding(.leading, -4)
                         }
                         Text(verbatim: quote.text.plainLines).style(.quote).foregroundStyle(theme.muted)
                     }
@@ -100,8 +100,8 @@ struct ComposerQuote: View {
             Button(action: remove) { Icon("x", 14).foregroundStyle(theme.muted) }.buttonStyle(IconButton()).accessibilityLabel("Remove quote")
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.leading, 10)
-        .padding(.vertical, 6)
+        .zoomPadding(.leading, 10)
+        .zoomPadding(.vertical, 6)
         .background(theme.bgHover, in: .rect(cornerRadius: Radius.small))
     }
 }
@@ -113,18 +113,20 @@ struct SentQuote: View {
     @Environment(\.theme) private var theme
     @ViewState private var isOpen = false
     @ViewState private var height: CGFloat = 0
-    @ScaledMetric(relativeTo: .subheadline) private var limit = Size.quoteHeight
+    @ScaledMetric(relativeTo: .subheadline) private var standard = Size.quoteHeight
+    @Environment(\.zoom) private var zoom
+    private var limit: CGFloat { standard * zoom }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Capsule().fill(theme.accent).frame(width: 3)
+                Capsule().fill(theme.accent).zoomFrame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Button { jump(quote) } label: {
                         HStack(spacing: 6) {
                             Icon("quote", 12).foregroundStyle(theme.accentText)
                             Text(verbatim: quote.shownName).style(.smallStrong).foregroundStyle(theme.accentText)
-                            Text(verbatim: quote.shownTime).style(.small).foregroundStyle(theme.muted).padding(.leading, -4)
+                            Text(verbatim: quote.shownTime).style(.small).foregroundStyle(theme.muted).zoomPadding(.leading, -4)
                         }
                         .lineLimit(1)
                         .contentShape(.rect)
@@ -136,11 +138,11 @@ struct SentQuote: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             if height > limit + 1 {
-                Button(isOpen ? "Show less" : "Show more") { withAnimation(Motion.theme) { isOpen.toggle() } }.buttonStyle(CrewButton(.text)).padding(.leading, -3)
+                Button(isOpen ? "Show less" : "Show more") { withAnimation(Motion.theme) { isOpen.toggle() } }.buttonStyle(CrewButton(.text)).zoomPadding(.leading, -3)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .zoomPadding(.horizontal, 12)
+        .zoomPadding(.vertical, 6)
         .frame(minWidth: 256, alignment: .leading)
         .background(theme.bg, in: .rect(cornerRadius: Radius.small))
         .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }

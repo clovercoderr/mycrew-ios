@@ -149,6 +149,17 @@ Notes:
 - **Files:** the app asks for a file only after a tap, first its kind, then its content. A refusal is shown as such. (Built)
 - **Attachments:** images go into the text as `![name](path)`, other files as `[attached_file 1] path` plus `meta.files`. (Source)
 
+### Whose chat is it
+
+The server marks every row, and the app shows it where it belongs (`ChatSummary.owner`, `CrewKit/SessionList.swift`):
+
+- `crew_root`: a worker. It is a card in its conductor's chat, not a session. If the conductor is gone, it stays in the list but only for reading: the server refuses messages to it.
+- `mate_root`: a session that a bot opened. It belongs to the bot, unless `bot_sessions_listed` on the bot's own row says otherwise.
+- `slack_list_hidden`: not listed.
+- `created_by` alone changes nothing.
+
+`GET /api/chat/slots` leaves workers out, `?crew=all` has them, and the live `slots` frame always has them. A worker's question for permission is answered with the usual `approve` route of the worker's own chat.
+
 ## 8. Live connection
 
 `GET /api/ws` with the cookies and `Origin` set to the connected address. A foreign origin gets 403. (Tested)

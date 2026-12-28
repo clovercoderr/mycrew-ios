@@ -62,7 +62,7 @@ private struct BlockStack: View {
     var body: some View {
         VStack(alignment: .leading, spacing: gap) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                view(of: block).padding(.top, index > 0 && block.isHeading ? 12 : 0)
+                view(of: block).zoomPadding(.top, index > 0 && block.isHeading ? 12 : 0)
             }
         }
     }
@@ -83,10 +83,10 @@ private struct BlockStack: View {
         case .list(let items): AnyView(ListBlock(items: items, look: look))
         case .quote(let blocks):
             AnyView(BlockStack(blocks: blocks, look: quoted)
-                .padding(.leading, 15)
-                .overlay(alignment: .leading) { Capsule().fill(theme.accent).frame(width: 3) })
+                .zoomPadding(.leading, 15)
+                .overlay(alignment: .leading) { Capsule().fill(theme.accent).zoomFrame(width: 3) })
         case .table(let table): AnyView(TableView(table: table, look: look))
-        case .rule: AnyView(theme.border.frame(height: 1).padding(.vertical, 6).accessibilityHidden(true))
+        case .rule: AnyView(theme.border.zoomFrame(height: 1).zoomPadding(.vertical, 6).accessibilityHidden(true))
         case .picture(let file, let label): AnyView(AttachmentView(file: file, label: label))
         }
     }
@@ -113,21 +113,21 @@ private struct ListBlock: View {
                 }
             }
         }
-        .padding(.leading, 4)
+        .zoomPadding(.leading, 4)
     }
 
     private var color: Color { look.text == theme.text ? theme.muted : look.text }
 
     @ViewBuilder private func mark(_ mark: Markdown.Item.Mark) -> some View {
         switch mark {
-        case .bullet: Text(verbatim: "•").style(.body).foregroundStyle(color).frame(minWidth: 12).accessibilityHidden(true)
+        case .bullet: Text(verbatim: "•").style(.body).foregroundStyle(color).zoomFrame(minWidth: 12).accessibilityHidden(true)
         case .number(let number):
             Text(verbatim: "\(widest).").style(.body).hidden()
                 .overlay(alignment: .trailing) { Text(verbatim: "\(number).").style(.body).foregroundStyle(color).fixedSize() }
         case .task(let isDone):
             // As tall as a line of text, whatever its size.
-            Text(verbatim: " ").style(.body).hidden().frame(minWidth: 16)
-                .overlay { Image(systemName: isDone ? "checkmark.square.fill" : "square").font(.subheadline).foregroundStyle(isDone ? theme.accent : color) }
+            Text(verbatim: " ").style(.body).hidden().zoomFrame(minWidth: 16)
+                .overlay { Image(systemName: isDone ? "checkmark.square.fill" : "square").style(.title).foregroundStyle(isDone ? theme.accent : color) }
                 .accessibilityElement()
                 .accessibilityLabel(isDone ? "Done" : "Not done")
         }
@@ -147,8 +147,8 @@ private struct WidgetCard: View {
                 Text("Open on your Mac").style(.note).foregroundStyle(theme.muted)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
+        .zoomPadding(.horizontal, 14).zoomPadding(.vertical, 8)
+        .zoomFrame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
         .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(theme.border) }
         .accessibilityElement(children: .combine)
     }

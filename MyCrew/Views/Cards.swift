@@ -22,7 +22,7 @@ struct ApprovalCard: View {
     var worker: String?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.isTight) private var isTight
     @AccessibilityFocusState private var isFocused: Bool
     @ScaledMetric(relativeTo: .footnote) private var line: CGFloat = 20
     @ViewState private var showsAll = false
@@ -30,7 +30,7 @@ struct ApprovalCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top
-            if let worker { WorkerName(name: worker).padding(.top, 6) }
+            if let worker { WorkerName(name: worker).zoomPadding(.top, 6) }
             VStack(alignment: .leading, spacing: 8) {
                 kind
                 // The whole command, always. If it does not fit, it scrolls and says so.
@@ -38,26 +38,26 @@ struct ApprovalCard: View {
                     command
                     VStack(alignment: .leading, spacing: 0) {
                         ScrollView { command }
-                        Button("Show all") { showsAll = true }.buttonStyle(CrewButton(.text)).padding(.leading, -16)
+                        Button("Show all") { showsAll = true }.buttonStyle(CrewButton(.text)).zoomPadding(.leading, -16)
                     }
                 }
-                .frame(maxHeight: line * Size.commandLines + 16)
+                .zoomFrame(maxHeight: line * Size.commandLines + 16)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 22)
-            .overlay(alignment: .leading) { theme.warn.opacity(0.7).frame(width: 2).padding(.leading, 6) }
-            .padding(.top, 9)
-            .padding(.bottom, 10)
-            if chat.cardFailed { CardError().padding(.bottom, 8) }
-            if size.isAccessibilitySize {
+            .zoomPadding(.leading, 22)
+            .overlay(alignment: .leading) { theme.warn.opacity(0.7).zoomFrame(width: 2).zoomPadding(.leading, 6) }
+            .zoomPadding(.top, 9)
+            .zoomPadding(.bottom, 10)
+            if chat.cardFailed { CardError().zoomPadding(.bottom, 8) }
+            if isTight {
                 VStack(spacing: 8) { allow; reject }
             } else {
                 HStack(spacing: 8) { Spacer(minLength: 0); reject; allow }
             }
         }
-        .padding(.top, 10)
-        .padding([.horizontal, .bottom], 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .zoomPadding(.top, 10)
+        .zoomPadding([.horizontal, .bottom], 14)
+        .zoomFrame(maxWidth: .infinity, alignment: .leading)
         .approvalGlass()
         .overlay { RoundedRectangle(cornerRadius: Radius.card).strokeBorder(theme.warn.opacity(0.55)).allowsHitTesting(false) }
         .sheet(isPresented: $showsAll) { SheetPage(title: "", copy: request.command) { CodeLines(lines: request.command.components(separatedBy: "\n")) }.themed(theme) }
@@ -73,14 +73,14 @@ struct ApprovalCard: View {
                 PulsingDot(color: theme.pillText, size: 6)
                 Text("Waiting for approval").style(.segment).foregroundStyle(theme.pillText)
             }
-            .padding(.horizontal, 10)
-            .frame(minHeight: 20)
+            .zoomPadding(.horizontal, 10)
+            .zoomFrame(minHeight: 20)
             .background(theme.pillBg, in: .capsule)
-            .fixedSize(horizontal: !size.isAccessibilitySize, vertical: false)
+            .fixedSize(horizontal: !isTight, vertical: false)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($isFocused)
-            if let purpose = request.purpose, !size.isAccessibilitySize { Text(verbatim: purpose).style(.card).foregroundStyle(theme.text).lineLimit(1) }
+            if let purpose = request.purpose, !isTight { Text(verbatim: purpose).style(.card).foregroundStyle(theme.text).lineLimit(1) }
             Spacer(minLength: 0)
             if count > 1 { Text("1 of \(count)").style(.note).foregroundStyle(theme.mutedOnGlass).fixedSize() }
         }
@@ -88,14 +88,14 @@ struct ApprovalCard: View {
 
     private var kind: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let purpose = request.purpose, size.isAccessibilitySize { Text(verbatim: purpose).style(.card).foregroundStyle(theme.text).lineLimit(2) }
+            if let purpose = request.purpose, isTight { Text(verbatim: purpose).style(.card).foregroundStyle(theme.text).lineLimit(2) }
             HStack(spacing: 6) {
                 Icon("terminal", 11)
                 Group { if request.isShell { Text("Shell command") } else { Text(verbatim: request.title) } }.style(.rowStatus).lineLimit(1)
             }
             .foregroundStyle(theme.text)
-            .padding(.horizontal, 8)
-            .frame(minHeight: 22)
+            .zoomPadding(.horizontal, 8)
+            .zoomFrame(minHeight: 22)
             .background(theme.bgElevated, in: .rect(cornerRadius: Radius.small))
             .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }
         }
@@ -108,11 +108,11 @@ struct ApprovalCard: View {
                 .style(.code)
                 .foregroundStyle(theme.text)
                 .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .zoomFrame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("command")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .zoomPadding(.horizontal, 10)
+        .zoomPadding(.vertical, 8)
         .background(theme.bgElevated, in: .rect(cornerRadius: Radius.small))
         .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }
     }
@@ -145,7 +145,8 @@ struct QuestionView: View {
     var worker: String?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.isTight) private var isTight
+    @Environment(\.zoom) private var zoom
     @ViewState private var needed: CGFloat = 1
     @ViewState private var index = 0
     @ViewState private var chosen: [Int: [String]] = [:]
@@ -165,9 +166,9 @@ struct QuestionView: View {
             // Many options scroll, so the buttons below always stay in reach.
             ScrollView { choices.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { needed = $0 } }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(needed, room, Size.picture))
-            if chat.cardFailed { CardError().padding(.horizontal, 16).padding(.bottom, 8) }
-            theme.border.frame(height: 1)
+                .frame(height: min(needed, room, Size.picture * zoom))
+            if chat.cardFailed { CardError().zoomPadding(.horizontal, 16).zoomPadding(.bottom, 8) }
+            theme.border.zoomFrame(height: 1)
             HStack(spacing: 8) {
                 if index > 0 { Button { index -= 1 } label: { Icon("chevron-left", 16) }.buttonStyle(IconButton()).accessibilityLabel("Back") }
                 Spacer(minLength: 0)
@@ -184,8 +185,8 @@ struct QuestionView: View {
                 .disabled(answer(index).isEmpty || chat.isAnswering || !app.canAct)
                 .accessibilityLabel(isLast ? "Submit" : "Next")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .zoomPadding(.horizontal, 16)
+            .zoomPadding(.vertical, 12)
         }
         .questionGlass()
         .onAppear { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
@@ -197,14 +198,14 @@ struct QuestionView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if !question.header.isEmpty {
                     Text(verbatim: question.header).style(.badge).foregroundStyle(theme.badgeText).lineLimit(1)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .zoomPadding(.horizontal, 8).zoomPadding(.vertical, 2)
                         .background(theme.accentSubtle, in: .rect(cornerRadius: Radius.badge))
                 }
                 Text(verbatim: question.text).style(.card).foregroundStyle(theme.text).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 if card.questions.count > 1 { Text("\(index + 1) of \(card.questions.count)").style(.note).foregroundStyle(theme.mutedOnGlass).fixedSize() }
             }
-            .padding(.bottom, 6)
+            .zoomPadding(.bottom, 6)
             if question.allowsSeveral { Text("Choose any").style(.note).foregroundStyle(theme.mutedOnGlass) }
             ForEach(question.options, id: \.label) { row($0) }
             TextField(text: Binding { typed[index] ?? "" } set: { text in
@@ -215,31 +216,31 @@ struct QuestionView: View {
                 .style(.card)
                 .foregroundStyle(theme.text)
                 .focused($isTyping)
-                .padding(.horizontal, 12)
-                .frame(minHeight: Size.tap)
+                .zoomPadding(.horizontal, 12)
+                .zoomFrame(minHeight: Size.tap)
                 .background(theme.bg, in: .rect(cornerRadius: Radius.option))
                 .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(isTyping ? theme.accent : theme.border) }
                 .contentShape(.rect)
                 .onTapGesture { isTyping = true }
-                .padding(.top, 2)
+                .zoomPadding(.top, 2)
                 .accessibilityIdentifier("own-answer")
         }
-        .padding(.top, 11)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .zoomPadding(.top, 11)
+        .zoomPadding(.horizontal, 16)
+        .zoomPadding(.bottom, 12)
     }
 
     private func row(_ option: QuestionCard.Option) -> some View {
         let isOn = chosen[index]?.contains(option.label) == true
-        let words = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        let words = isTight ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8 * zoom))
         return Button { choose(option.label) } label: {
             words {
                 Text(verbatim: option.label).style(.card).foregroundStyle(isOn ? theme.text : theme.muted)
                 if !option.about.isEmpty { Text(verbatim: option.about).style(.note).foregroundStyle(theme.muted) }
             }
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
+            .zoomPadding(.horizontal, 12)
+            .zoomFrame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
             .background(theme.bg, in: .rect(cornerRadius: Radius.option))
             .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(isOn ? theme.accent : theme.border) }
         }
@@ -281,7 +282,7 @@ struct WorkerCard: View {
                 QuestionView(card: card, chat: chat, room: room, worker: name).id(card.id)
             } else if worker.needsMac || chat.loadFailed {
                 Notice(text: Text("\(name): Answer this one on your Mac"))
-            } else { Color.clear.frame(height: 0) }
+            } else { Color.clear.zoomFrame(height: 0) }
         }
         .task { chat.reload() }
     }
@@ -294,7 +295,7 @@ struct Notice: View {
 
     var body: some View {
         text.style(.card).foregroundStyle(theme.text)
-            .padding(.horizontal, 16).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading).glass(.rect(cornerRadius: Radius.signIn))
+            .zoomPadding(.horizontal, 16).zoomPadding(.vertical, 6).zoomFrame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading).glass(.rect(cornerRadius: Radius.signIn))
     }
 }
 
@@ -302,12 +303,13 @@ struct Notice: View {
 struct SignInCard: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.zoom) private var zoom
+    @Environment(\.isTight) private var isTight
 
     private var isDomain: Bool { app.trouble == .domain }
 
     var body: some View {
-        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        let layout = isTight ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8 * zoom)) : AnyLayout(HStackLayout(spacing: 8 * zoom))
         layout {
             Icon("key-round", 15).foregroundStyle(theme.accent)
             VStack(alignment: .leading, spacing: 0) {
@@ -319,11 +321,11 @@ struct SignInCard: View {
                 }
                 .style(.note).foregroundStyle(theme.mutedOnGlass)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .zoomFrame(maxWidth: .infinity, alignment: .leading)
             Button(isDomain ? "Sign in" : "Scan code") { app.signIn = isDomain ? .domain : .kiroCrew }.buttonStyle(CrewButton(.main))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
+        .zoomPadding(.horizontal, 12)
+        .zoomPadding(.vertical, 11)
         .glass(.rect(cornerRadius: Radius.signIn))
     }
 }

@@ -124,6 +124,17 @@
         }
       }
     },
+    "Actual size": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originalgröße"
+          }
+        }
+      }
+    },
     "Add photo or file": {
       "extractionState": "manual",
       "localizations": {
@@ -252,6 +263,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das geht nur am Mac"
+          }
+        }
+      }
+    },
+    "App zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Zoom"
           }
         }
       }
@@ -960,6 +982,17 @@
         }
       }
     },
+    "Hide sessions and bots": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzungen und Bots ausblenden"
+          }
+        }
+      }
+    },
     "High Contrast": {
       "extractionState": "manual",
       "localizations": {
@@ -1077,17 +1110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kiro Crew auf deinem Mac braucht ein Update"
-          }
-        }
-      }
-    },
-    "Larger": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Größer"
           }
         }
       }
@@ -1763,6 +1785,39 @@
         }
       }
     },
+    "Reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset app zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Zoom zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset chat text size": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textgröße im Chat zurücksetzen"
+          }
+        }
+      }
+    },
     "Retry": {
       "extractionState": "manual",
       "localizations": {
@@ -1803,28 +1858,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie Kiro Crew"
-          }
-        }
-      }
-    },
-    "Same as iPad": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wie iPad"
-          }
-        }
-      }
-    },
-    "Same as iPhone": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wie iPhone"
           }
         }
       }
@@ -2060,6 +2093,17 @@
         }
       }
     },
+    "Show or hide sessions and bots": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzungen und Bots ein- oder ausblenden"
+          }
+        }
+      }
+    },
     "Show sessions and bots": {
       "extractionState": "manual",
       "localizations": {
@@ -2177,17 +2221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Angemeldet"
-          }
-        }
-      }
-    },
-    "Smaller": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kleiner"
           }
         }
       }
@@ -2533,6 +2566,17 @@
       },
       "extractionState": "manual"
     },
+    "This is how messages look.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sehen Nachrichten aus."
+          }
+        }
+      }
+    },
     "This isn't a Kiro Crew code": {
       "extractionState": "manual",
       "localizations": {
@@ -2566,6 +2610,17 @@
         }
       }
     },
+    "This window is too narrow for more than %lld %%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für mehr als %lld %% ist dieses Fenster zu schmal."
+          }
+        }
+      }
+    },
     "Times, second lines": {
       "extractionState": "manual",
       "localizations": {
@@ -2595,17 +2650,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erneut versuchen"
-          }
-        }
-      }
-    },
-    "Very large": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sehr groß"
           }
         }
       }
@@ -2746,6 +2790,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du"
+          }
+        }
+      }
+    },
+    "You can also pinch with two fingers in a chat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Chat geht das auch mit zwei Fingern."
           }
         }
       }
@@ -2922,6 +2977,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Themes"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergrößern"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkleinern"
           }
         }
       }

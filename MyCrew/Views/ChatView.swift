@@ -7,7 +7,9 @@ struct ChatView: View {
     var bot: Bot?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @AppStorage(Preference.textSize) private var textSize = ChatTextSize.same
+    @AppStorage(Preference.chatScale) private var chatScale = ChatScale.normal
+    @StateObject private var pinch = ChatPinch()
+    @Environment(\.zoom) private var zoom
     @Environment(\.dynamicTypeSize) private var systemSize
     @Environment(\.accessibilityReduceMotion) private var isStill
     @ViewState private var position = ScrollPosition(edge: .bottom)
@@ -40,7 +42,7 @@ struct ChatView: View {
             .floatingTop {
                 VStack(spacing: 8) {
                     TopBar(title: bot == nil ? title : nil, bot: bot, botState: bot.map(plateState), isWorking: chat.timeline.isRunning)
-                    if !isSignedOut, TroubleBar.isNeeded(app) { TroubleBar().padding(.horizontal, Size.chatEdge).frame(maxWidth: Size.reading) }
+                    if !isSignedOut, TroubleBar.isNeeded(app) { TroubleBar().zoomPadding(.horizontal, Size.chatEdge).zoomFrame(maxWidth: Size.reading) }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
@@ -58,22 +60,26 @@ struct ChatView: View {
                 if chat.timeline.hasOlder {
                     Button { loadOlder() } label: { if chat.isLoadingOlder { ProgressView() } else { Text("Load earlier messages") } }
                         .buttonStyle(CrewButton(.text))
-                        .frame(maxWidth: .infinity)
+                        .zoomFrame(maxWidth: .infinity)
                 }
                 let items = chat.timeline.items, places = Places(items, isRunning: chat.timeline.isRunning, isBot: bot != nil)
                 ForEach(items) { item in
                     if let day = places.days[item.id] { DayLine(date: day) }
-                    ItemView(item: item, chat: chat, bot: bot, isLive: places.live.contains(item.id), endsTurn: places.ends.contains(item.id), jump: jump)
+                    // One view for each item, or its parts would each say where they are.
+                    VStack(alignment: .leading, spacing: 0) {
+                        ItemView(item: item, chat: chat, bot: bot, isLive: places.live.contains(item.id), endsTurn: places.ends.contains(item.id), jump: jump)
+                    }
                         .background(marked == item.id ? theme.accentSubtle : .clear, in: .rect(cornerRadius: Radius.message))
+                        .background { if pinch.percent != nil { place(of: item.id) } }
                         .id(item.id)
                 }
                 if !chat.timeline.streaming.isEmpty { ReplyView(text: chat.timeline.streaming, isStreaming: true, bot: bot) }
                 if isThinking { thinking }
                 ForEach(chat.timeline.outgoing) { OutgoingView(message: $0, chat: chat, bot: bot, jump: jump) }
-                if canRepeat { Button("Try again") { chat.repeatLast() }.buttonStyle(CrewButton(.quiet)).padding(.top, 8) }
+                if canRepeat { Button("Try again") { chat.repeatLast() }.buttonStyle(CrewButton(.quiet)).zoomPadding(.top, 8) }
                 options
             }
-            .dynamicTypeSize(textSize.applied(to: systemSize))
+            .environment(\.zoom, zoom * ChatScale.factor(pinch.percent ?? chatScale))
             // In a bot's chat a long press on the bubble has the menu instead.
             .environment(\.quoteText, quotePart)
             // A short file name starts in the folder the agent works in.
@@ -82,32 +88,50 @@ struct ChatView: View {
                 app.openedFile = file.resolved(in: project)
                 return .handled
             })
-            .padding(.horizontal, Size.chatEdge)
-            .padding(.vertical, 8)
-            .frame(maxWidth: Size.reading)
-            .frame(maxWidth: .infinity)
+            .zoomPadding(.horizontal, Size.chatEdge)
+            .zoomPadding(.vertical, 8)
+            .zoomFrame(maxWidth: Size.reading)
+            .zoomFrame(maxWidth: .infinity)
             .belowFloatingTop()
         }
         .defaultScrollAnchor(.bottom, for: .initialOffset)
         .defaultScrollAnchor(.top, for: .alignment)
         .scrollPosition($position)
+        .scrollDisabled(pinch.isPinching)
+        .onAppear { pinch.find = { position.scrollTo(id: $0, anchor: .center) } }
+        .gesture(PinchGesture(pinch: pinch, percent: chatScale) { chatScale = $0 })
+        .gesture(TwoFingerDoubleTap { y, scroller in pinch.reset(at: y, in: scroller, from: chatScale) { chatScale = $0 } })
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in isScrolling = phase == .interacting || phase == .decelerating }
         .onScrollGeometryChange(for: Extent.self, of: Extent.init) { old, new in
             // New text, a card or the keyboard moves the end away: follow it. Only the person's own scrolling lets go.
-            if !isScrolling, isAtBottom, !new.sameSize(as: old) { position.scrollTo(edge: .bottom) } else { isAtBottom = new.isAtEnd }
+            if !isScrolling, pinch.percent == nil, isAtBottom, !new.sameSize(as: old) { position.scrollTo(edge: .bottom) } else { isAtBottom = new.isAtEnd }
         }
         .onChange(of: chat.timeline.outgoing.count) { old, new in if new > old { position.scrollTo(edge: .bottom) } }
         .onChange(of: chat.timeline.isLoaded) { position.scrollTo(edge: .bottom) }
         .overlay { placeholder.belowFloatingTop() }
+        .overlay {
+            if let percent = pinch.percent {
+                Text(verbatim: "\(percent) %").style(.title).foregroundStyle(theme.textStrong).monospacedDigit()
+                    .zoomPadding(.horizontal, 18).zoomFrame(minHeight: Size.tap).glass(.capsule)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("chat-scale")
+            }
+        }
+        .animation(Motion.leave, value: pinch.percent == nil)
         .overlay(alignment: .bottom) {
             if !isAtBottom {
                 FloatingButton("Go to the end", "arrow-down", size: 40) { withAnimation(Motion.fold) { position.scrollTo(edge: .bottom) } }
-                    .padding(.bottom, 12)
+                    .zoomPadding(.bottom, 12)
                     .transition(.opacity)
             }
         }
+    }
+
+    private func place(of item: String) -> some View {
+        Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { pinch.report($0, of: item) }
     }
 
     private var quotePart: (@MainActor (String) -> Void)? {
@@ -130,7 +154,7 @@ struct ChatView: View {
             }
         }
         .foregroundStyle(theme.muted)
-        .padding(.vertical, 8)
+        .zoomPadding(.vertical, 8)
     }
 
     static func length(from start: Date, to end: Date) -> String {
@@ -167,16 +191,16 @@ struct ChatView: View {
                 Text("Describe a task. Your Mac does the work.").style(.body).foregroundStyle(theme.muted)
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.top, systemSize.isAccessibilitySize ? 0 : 126)
+            .zoomPadding(.horizontal, 24)
+            .zoomPadding(.top, systemSize.isAccessibilitySize ? 0 : 126)
         } else if chat.timeline.items.isEmpty, chat.timeline.outgoing.isEmpty, chat.timeline.streaming.isEmpty {
             if chat.isMissing {
                 Hint(title: "This session no longer exists")
             } else if chat.timeline.isLoaded {
-                if let bot, !chat.timeline.isRunning, !bot.about.isEmpty { Text(verbatim: bot.about).style(.body).foregroundStyle(theme.muted).multilineTextAlignment(.center).padding(24) }
+                if let bot, !chat.timeline.isRunning, !bot.about.isEmpty { Text(verbatim: bot.about).style(.body).foregroundStyle(theme.muted).multilineTextAlignment(.center).zoomPadding(24) }
             } else if chat.loadFailed {
                 if app.trouble == nil { Hint(title: "The chat couldn't be loaded", action: "Try again") { chat.reload() } }
-            } else { LoadingRows().frame(maxWidth: Size.reading) }
+            } else { LoadingRows().zoomFrame(maxWidth: Size.reading) }
         }
     }
 
@@ -199,14 +223,14 @@ struct ChatView: View {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                     Button { chat.send(option: option) } label: {
                         Text(verbatim: option).style(.card).foregroundStyle(theme.text).multilineTextAlignment(.leading)
-                            .padding(.horizontal, 12)
-                            .frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
+                            .zoomPadding(.horizontal, 12)
+                            .zoomFrame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading)
                             .overlay { RoundedRectangle(cornerRadius: Radius.option).strokeBorder(theme.border) }
                     }
                     .buttonStyle(RowButton(radius: Radius.option))
                 }
             }
-            .padding(.vertical, 8)
+            .zoomPadding(.vertical, 8)
         }
     }
 
@@ -219,18 +243,18 @@ struct ChatView: View {
             if isSignedOut { SignInCard().transition(appear) } else if let approval {
                 ApprovalCard(request: approval, count: chat.timeline.approvals.count, chat: chat).id(approval.id).transition(appear)
             } else if let question {
-                QuestionView(card: question, chat: chat, room: max(96, height - 270)).id(question.id).transition(appear)
+                QuestionView(card: question, chat: chat, room: max(96, height - 270 * zoom)).id(question.id).transition(appear)
             } else if let worker = app.waitingWorker(of: chat.id) {
-                WorkerCard(worker: worker, chat: app.chat(worker.id), room: max(96, height - 270)).id(worker.id).transition(appear)
+                WorkerCard(worker: worker, chat: app.chat(worker.id), room: max(96, height - 270 * zoom)).id(worker.id).transition(appear)
             } else if summary?.needsMac == true { Notice(text: Text("Answer this one on your Mac")) }
             if let owner = chat.owner {
                 Notice(text: app.ownerName(owner).map { Text("This chat belongs to \($0)") } ?? Text("This chat belongs to a conductor that is closed")).accessibilityIdentifier("read-only")
             } else if approval == nil { Composer(chat: chat, bot: bot, jump: jump).transition(.opacity) }
         }
-        .padding(.horizontal, Size.chatEdge)
-        .padding(.bottom, 4)
-        .frame(maxWidth: Size.reading)
-        .frame(maxWidth: .infinity)
+        .zoomPadding(.horizontal, Size.chatEdge)
+        .zoomPadding(.bottom, 4)
+        .zoomFrame(maxWidth: Size.reading)
+        .zoomFrame(maxWidth: .infinity)
         .animation(Motion.appear, value: approval)
         .animation(Motion.appear, value: question)
         .animation(Motion.appear, value: isSignedOut)
@@ -285,9 +309,9 @@ private struct DayLine: View {
         }
         .style(.day)
         .foregroundStyle(theme.muted)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 12)
-        .padding(.bottom, 7)
+        .zoomFrame(maxWidth: .infinity)
+        .zoomPadding(.top, 12)
+        .zoomPadding(.bottom, 7)
     }
 }
 
@@ -317,7 +341,7 @@ private struct NoteView: View {
 
     var body: some View {
         Text(verbatim: text).style(.note).foregroundStyle(theme.mutedOnGlass).multilineTextAlignment(.center)
-            .padding(.horizontal, 14).padding(.vertical, 5)
+            .zoomPadding(.horizontal, 14).zoomPadding(.vertical, 5)
             .glass(.rect(cornerRadius: Radius.plate))
             .onAppear { AccessibilityNotification.Announcement(text).post() }
     }
@@ -332,7 +356,6 @@ struct TopBar: View {
     var botState: String?
     var isWorking = false
     @EnvironmentObject private var app: AppModel
-    @Environment(\.listsShow) private var listsShow
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -340,13 +363,15 @@ struct TopBar: View {
             if let bot { plate(bot) }
             GlassEffectContainer(spacing: 4) {
                 HStack(spacing: 8) {
-                    if !listsShow { FloatingButton("Show sessions and bots", "panel-left") { app.showsDrawer = true } }
+                    let needsYou = !app.showsLists && (app.sessionsWait || app.botsWait)
+                    FloatingButton(app.showsLists ? "Hide sessions and bots" : "Show sessions and bots", "panel-left", isMarked: needsYou) { app.toggleLists() }
+                        .accessibilityValue(needsYou ? Text("needs you") : Text(verbatim: ""))
                     if let title { TitleCapsule(title: title) }
                     Spacer(minLength: 0)
                 }
             }
         }
-        .padding(.horizontal, 12)
+        .zoomPadding(.horizontal, 12)
     }
 
     private func plate(_ bot: Bot) -> some View {
@@ -357,12 +382,12 @@ struct TopBar: View {
                 if let botState { Text(verbatim: botState).style(.plateState).foregroundStyle(theme.mutedOnGlass) }
             }
             .lineLimit(1)
-            .padding(.top, 6).padding(.horizontal, 20).padding(.bottom, 5)
-            .frame(minWidth: 112)
+            .zoomPadding(.top, 6).zoomPadding(.horizontal, 20).zoomPadding(.bottom, 5)
+            .zoomFrame(minWidth: 112)
             .glass(.rect(cornerRadius: Radius.plate))
         }
-        .padding(.horizontal, 52)
-        .frame(maxWidth: .infinity)
+        .zoomPadding(.horizontal, 52)
+        .zoomFrame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("title")

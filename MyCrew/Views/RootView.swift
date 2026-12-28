@@ -7,6 +7,8 @@ struct RootView: View {
     @EnvironmentObject private var themes: ThemeModel
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @AppStorage(Preference.zoom) private var zoom = AppZoom.normal
+    @ViewState private var width: CGFloat = 0
 
     init(app: AppModel) {
         self.app = app
@@ -14,7 +16,8 @@ struct RootView: View {
     }
 
     var body: some View {
-        let theme = themes.palette(themes.scheme ?? scheme, highContrast: contrast == .increased)
+        let colors = themes.palette(themes.scheme ?? scheme, highContrast: contrast == .increased)
+        let theme = zoomed(colors)
         Group {
             if !app.isReady {
                 theme.bg.ignoresSafeArea()
@@ -42,14 +45,22 @@ struct RootView: View {
         .fullScreenCover(item: $app.openedFile) { FilePage(first: $0).themed(theme) }
         .themed(theme)
         .preferredColorScheme(themes.scheme)
-        .animation(Motion.theme, value: theme)
+        .animation(Motion.theme, value: colors)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Only links pressed in chats may leave the app, and only to the web or mail.
         .environment(\.openURL, OpenURLAction { url in
             url.mayOpen || url.scheme == "app-settings" ? .systemAction : .discarded
         })
     }
+
+    private func zoomed(_ colors: Palette) -> Palette {
+        var theme = colors
+        theme.zoom = AppZoom.factor(zoom, width: width)
+        Radius.zoom = theme.zoom
+        return theme
+    }
 }
 
 extension View {
-    func themed(_ theme: Palette) -> some View { foregroundStyle(theme.text).tint(theme.accent).environment(\.theme, theme) }
+    func themed(_ theme: Palette) -> some View { foregroundStyle(theme.text).tint(theme.accent).environment(\.theme, theme).environment(\.zoom, theme.zoom) }
 }

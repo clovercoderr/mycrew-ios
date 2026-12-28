@@ -25,7 +25,7 @@ struct DomainPage: View {
             .overlay {
                 if page.hasFailed {
                     Hint(title: "The page couldn't be loaded", action: "Try again") { page.load() }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .zoomFrame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(theme.bg)
                 } else if page.isLoading { ProgressView() }
             }
@@ -36,10 +36,10 @@ struct DomainPage: View {
                         Text("Sign in").style(.title).foregroundStyle(theme.textStrong).accessibilityAddTraits(.isHeader)
                         HStack(spacing: 4) { Icon("lock", 11); Text(verbatim: page.host).style(.row).lineLimit(1).truncationMode(.middle) }.foregroundStyle(theme.muted)
                     }
-                    .padding(.horizontal, 56)
+                    .zoomPadding(.horizontal, 56)
                     HStack { FloatingButton("Close", "x") { done(.cancelled) }; Spacer(minLength: 0) }
                 }
-                .padding(12)
+                .zoomPadding(12)
                 .background(theme.bg)
             }
         .interactiveDismissDisabled()

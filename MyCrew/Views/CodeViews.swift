@@ -15,9 +15,9 @@ struct CodeBlock: View {
                 Spacer()
                 CopyButton(text: code)
             }
-            .padding(.leading, 14)
+            .zoomPadding(.leading, 14)
             .background(theme.bgAccent)
-            theme.border.frame(height: 1)
+            theme.border.zoomFrame(height: 1)
             CodeLines(lines: Array(lines.prefix(limit)), isDiff: isDiff)
             if lines.count > limit { Button("Show all") { showsAll = true }.buttonStyle(CrewButton(.text)) }
         }
@@ -46,8 +46,8 @@ struct CodeLines: View {
             .foregroundStyle(theme.text)
             .textSelection(.enabled)
             .fixedSize()
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .zoomPadding(.horizontal, 14)
+            .zoomPadding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
@@ -90,8 +90,8 @@ struct SheetPage<Content: View>: View {
                 Spacer(minLength: 0)
                 if let copy { CopyButton(text: copy) }
             }
-            .padding(12)
-            ScrollView { content.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12) }
+            .zoomPadding(12)
+            ScrollView { content.zoomFrame(maxWidth: .infinity, alignment: .leading).zoomPadding(.vertical, 12) }
         }
         .background(theme.bg.ignoresSafeArea())
     }

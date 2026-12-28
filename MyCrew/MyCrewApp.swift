@@ -15,6 +15,7 @@ struct MyCrewApp: App {
         #if DEBUG
         TestSupport.prepare()
         #endif
+        ChatScale.takeOver()
         let themes = ThemeModel()
         _themes = StateObject(wrappedValue: themes)
         _app = StateObject(wrappedValue: AppModel(themes: themes))
@@ -33,36 +34,35 @@ struct MyCrewApp: App {
                     }
                 }
         }
+        .commands { ViewCommands(app: app) }
+    }
+}
+
+/// The view menu and its keys, on every page.
+private struct ViewCommands: Commands {
+    let app: AppModel
+    @AppStorage(Preference.zoom) private var zoom = AppZoom.normal
+
+    var body: some Commands {
+        CommandGroup(replacing: .sidebar) {
+            Button("Show or hide sessions and bots") { app.toggleLists() }.keyboardShortcut("s", modifiers: [.command, .control])
+            Button("Zoom in") { zoom = AppZoom.next(after: zoom) ?? zoom }.keyboardShortcut("+")
+            Button("Zoom out") { zoom = AppZoom.next(before: zoom) ?? zoom }.keyboardShortcut("-")
+            Button("Actual size") { zoom = AppZoom.normal }.keyboardShortcut("0")
+        }
     }
 }
 
 /// Settings kept on this device.
 enum Preference {
     static let theme = "theme"
-    static let textSize = "chatTextSize"
+    static let zoom = "zoom"
+    static let chatScale = "chatScale"
+    static let hidesSidebar = "hidesSidebar"
     static let dictation = "dictationLanguage"
 
     static func load<Value: Decodable>(_ type: Value.Type, _ key: String) -> Value? {
         UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
     }
     static func save(_ value: some Encodable, _ key: String) { UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key) }
-}
-
-@MainActor
-enum ChatTextSize: Int, CaseIterable, Identifiable {
-    case smaller = -1, same = 0, larger = 2, veryLarge = 4
-    nonisolated var id: Int { rawValue }
-    var label: LocalizedStringKey {
-        switch self {
-        case .smaller: "Smaller"
-        case .same: UIDevice.current.userInterfaceIdiom == .pad ? "Same as iPad" : "Same as iPhone"
-        case .larger: "Larger"
-        case .veryLarge: "Very large"
-        }
-    }
-    func applied(to size: DynamicTypeSize) -> DynamicTypeSize {
-        let all = DynamicTypeSize.allCases
-        guard let index = all.firstIndex(of: size) else { return size }
-        return all[min(max(index + rawValue, 0), all.count - 1)]
-    }
 }

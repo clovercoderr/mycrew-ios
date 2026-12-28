@@ -12,6 +12,8 @@ struct Palette: Equatable {
     let codeKey, diffAddBg, diffAddText, diffDelBg: Color
     /// Own messages need a line where the theme gives them the page's colour.
     let cardNeedsBorder: Bool
+    /// The app zoom. It travels with the colours, so every page and sheet has both.
+    var zoom: CGFloat = 1
 
     init(_ table: [String: RGBA], isDark: Bool) {
         func color(_ name: String) -> Color { table[name]?.color ?? (isDark ? .white : .black) }
@@ -152,6 +154,7 @@ private struct Styled: ViewModifier {
     let style: TextStyle
     @ScaledMetric private var size: CGFloat
     @ScaledMetric private var extra: CGFloat
+    @Environment(\.zoom) private var zoom
 
     init(_ style: TextStyle) {
         self.style = style
@@ -161,11 +164,11 @@ private struct Styled: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(style.font(size))
-            .tracking(style.spacing)
+            .font(style.font(size * zoom))
+            .tracking(style.spacing * zoom)
             .textCase(style.isCapitals ? .uppercase : nil)
-            .lineSpacing(extra)
-            .padding(.vertical, extra / 2)
+            .lineSpacing(extra * zoom)
+            .zoomPadding(.vertical, extra / 2)
     }
 }
 
@@ -175,9 +178,21 @@ extension View {
 
 // MARK: Sizes
 
+/// Corners grow with the app zoom.
+@MainActor
 enum Radius {
-    static let badge: CGFloat = 4, small: CGFloat = 8, search: CGFloat = 10, option: CGFloat = 12, plate: CGFloat = 15, message: CGFloat = 16
-    static let signIn: CGFloat = 18, panel: CGFloat = 20, card: CGFloat = 22, line: CGFloat = 23, scan: CGFloat = 24
+    static var zoom: CGFloat = 1
+    static var badge: CGFloat { 4 * zoom }
+    static var small: CGFloat { 8 * zoom }
+    static var search: CGFloat { 10 * zoom }
+    static var option: CGFloat { 12 * zoom }
+    static var plate: CGFloat { 15 * zoom }
+    static var message: CGFloat { 16 * zoom }
+    static var signIn: CGFloat { 18 * zoom }
+    static var panel: CGFloat { 20 * zoom }
+    static var card: CGFloat { 22 * zoom }
+    static var line: CGFloat { 23 * zoom }
+    static var scan: CGFloat { 24 * zoom }
     /// Of its size, as iOS rounds app icons.
     static let appIcon: CGFloat = 0.225
 }

@@ -20,6 +20,8 @@ final class MainPathTests: XCTestCase {
     private func launch(codes: [String] = [], reset: Bool = true, language: String = "en", extra: [String] = []) {
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_US"] + extra
         app.launchEnvironment = ["MYCREW_RESET": reset ? "1" : "0", "MYCREW_CODES": codes.joined(separator: " ")]
+        // A whole run at another app zoom: TEST_RUNNER_ZOOM=150 xcodebuild …
+        if let zoom = ProcessInfo.processInfo.environment["ZOOM"] { app.launchArguments += ["-zoom", zoom] }
         app.launch()
     }
 
@@ -80,7 +82,9 @@ final class MainPathTests: XCTestCase {
     }
 
     /// The lists are in a drawer on iPhone and beside the chat on iPad.
-    private func openLists() { if !isPad { tap(app.buttons["Show sessions and bots"]) } }
+    private func openLists() {
+        if app.buttons["Show sessions and bots"].waitForExistence(timeout: 3) { tap(app.buttons["Show sessions and bots"]) }
+    }
 
     /// On iPad the keyboard lies over the lower end of the rail.
     private func hideKeyboard() {
@@ -96,6 +100,12 @@ final class MainPathTests: XCTestCase {
     }
 
     // MARK: The main path
+
+    /// The simulator swallows the first key of a hardware keyboard after each start.
+    private func wakeKeys() {
+        app.typeKey(.F5, modifierFlags: [])
+        sleep(1)
+    }
 
     func testMainPath() async throws {
         launch(codes: [link()])
@@ -114,7 +124,10 @@ final class MainPathTests: XCTestCase {
         tap(app.buttons["Worked through 3 steps"])
         tap(app.buttons["Done: cat index.html"])
         see("<h1>Recipes</h1>")
-        tap(app.buttons["recipes.css, 1 line removed, 2 added"])
+        let change = app.buttons["recipes.css, 1 line removed, 2 added"].firstMatch
+        tap(change)
+        // Below the keyboard the first tap only scrolls to it.
+        if !text("Added:   border-radius: 16px;").waitForExistence(timeout: 5) { tap(change) }
         see("Added:   border-radius: 16px;")
         shot("chat-reply")
 
@@ -471,6 +484,135 @@ final class MainPathTests: XCTestCase {
         shot("top-themes")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Dracula"].waitForNonExistence(timeout: 10), "Back works while the themes are scrolled")
+    }
+
+    /// On an iPad in landscape the lists can be put away, and stay away.
+    func testSidebarCanBePutAway() async throws {
+        try XCTSkipIf(!isPad, "a drawer here")
+        connect()
+        tap(text("Plan the garden"))
+        see("Garden note 130")
+        let words = app.staticTexts["Garden note 124"].firstMatch
+        shot("sidebar")
+        tap(app.buttons["Hide sessions and bots"])
+        let gone = app.buttons["Bots"].firstMatch
+        XCTAssertTrue(gone.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.textFields["Search sessions…"].exists)
+        XCTAssertTrue(words.isHittable, "the chat stays where it was")
+        shot("sidebar-hidden")
+        say("still works")
+        see("You said: still works")
+        hideKeyboard()
+        try await control("worker-asks")
+        let isMarked = NSPredicate(format: "value == 'needs you'")
+        await fulfillment(of: [expectation(for: isMarked, evaluatedWith: app.buttons["Show sessions and bots"].firstMatch)], timeout: 30)
+        shot("sidebar-hidden-waiting")
+
+        launch(reset: false)
+        XCTAssertTrue(app.buttons["Show sessions and bots"].waitForExistence(timeout: 30))
+        XCTAssertFalse(gone.exists, "still away after a new start")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(gone.waitForExistence(timeout: 30), "upright it is the drawer, open at the start")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(gone.waitForNonExistence(timeout: 30), "still away after turning")
+        tap(app.buttons["Show sessions and bots"])
+        tap(app.buttons["Settings"])
+        tap(app.buttons["Hide sessions and bots"])
+        XCTAssertTrue(gone.waitForNonExistence(timeout: 10))
+        // The edge opens it from the settings too.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.004, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
+        XCTAssertTrue(gone.waitForExistence(timeout: 10), "a swipe from the edge opens it")
+        tap(app.buttons["Sessions"])
+        see("Plan the party")
+        text("Plan the garden").swipeLeft(velocity: .fast)
+        XCTAssertTrue(gone.waitForNonExistence(timeout: 10), "a swipe on the list closes it")
+        wakeKeys()
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(gone.waitForExistence(timeout: 10), "the keyboard opens it")
+    }
+
+    func testChatTextGrowsUnderTwoFingers() async throws {
+        connect()
+        tap(text("Plan the garden"))
+        see("Garden note 130")
+        app.swipeDown()
+        let list = app.scrollViews.containing(.staticText, identifier: "Garden note 124").firstMatch
+        let middle = app.frame.midY
+        func nearest() -> XCUIElement {
+            let notes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Garden note'")).allElementsBoundByIndex
+            return app.staticTexts[notes.min { abs($0.frame.midY - middle) < abs($1.frame.midY - middle) }!.label].firstMatch
+        }
+        let note = nearest(), before = note.frame
+        shot("pinch-before")
+        list.pinch(withScale: 1.6, velocity: 1)
+        XCTAssertGreaterThan(note.frame.height, before.height * 1.25)
+        XCTAssertLessThan(abs(note.frame.midY - before.midY), 90, "the place under the fingers stays")
+        shot("pinch-large")
+        let large = note.frame.height
+        // One finger still scrolls, and the size stays.
+        list.swipeUp()
+        list.swipeDown()
+        XCTAssertEqual(nearest().frame.height, large, accuracy: 2)
+
+        launch(reset: false)
+        openLists()
+        tap(app.buttons["Settings"])
+        let size = app.sliders["Chat text size"].firstMatch
+        for _ in 0..<4 where !size.exists || !size.isHittable { app.swipeUp() }
+        XCTAssertNotEqual(size.value as? String, "100 %", "kept after a new start")
+        shot("chat-size-setting")
+        tap(app.buttons["Reset chat text size"])
+        XCTAssertEqual(size.value as? String, "100 %")
+        size.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertGreaterThan(Int((size.value as? String ?? "").prefix(3)) ?? 0, 190)
+        shot("chat-size-setting-largest")
+        openLists()
+        tap(app.buttons["Sessions"])
+        tap(text("Update the recipe page"))
+        see("larger")
+        shot("chat-largest")
+    }
+
+    func testAppZoom() async throws {
+        connect()
+        openLists()
+        tap(app.buttons["Settings"])
+        let out = app.buttons["Zoom out"].firstMatch, more = app.buttons["Zoom in"].firstMatch
+        let row = app.descendants(matching: .any)["app-zoom"].firstMatch
+        let normal = row.frame.height
+        shot("zoom-100-settings")
+        tap(out)
+        tap(out)
+        XCTAssertFalse(out.isEnabled)
+        XCTAssertTrue(row.label.contains("85"))
+        XCTAssertGreaterThanOrEqual(more.frame.height, 44)
+        shot("zoom-85-settings")
+        for _ in 0..<5 { tap(more) }
+        XCTAssertFalse(more.isEnabled)
+        XCTAssertTrue(row.label.contains("150"))
+        XCTAssertEqual(row.frame.height, normal * 1.5, accuracy: 4)
+        shot("zoom-150-settings")
+        launch(reset: false)
+        if isPad {
+            wakeKeys()
+            app.typeKey("-", modifierFlags: .command)
+        } else {
+            openLists()
+            tap(app.buttons["Settings"])
+            tap(out)
+        }
+        if isPad {
+            if app.buttons["Show sessions and bots"].exists { tap(app.buttons["Show sessions and bots"]) }
+            tap(app.buttons["Settings"])
+        }
+        XCTAssertTrue(row.label.contains("125"), "kept, and one step less")
+        tap(app.buttons["Reset app zoom"])
+        XCTAssertTrue(row.label.contains("100"))
+        guard isPad else { return }
+        app.typeKey("+", modifierFlags: .command)
+        XCTAssertTrue(row.label.contains("110"))
+        app.typeKey("0", modifierFlags: .command)
+        XCTAssertTrue(row.label.contains("100"))
     }
 
     func testDrawerAndDark() async throws {

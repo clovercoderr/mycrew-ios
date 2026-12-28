@@ -59,6 +59,12 @@ Your sign-in is stored in the Keychain of that one device. It is not in backups,
 - `CrewKitTests/`, `MyCrewUITests/`: the tests.
 - `tools/`: a pretend server for the tests, the check against Kiro Crew, and a script for new features.
 
+## Sizes
+
+There are two, both kept on each device. **App zoom** makes everything larger, like the zoom of a web page. **Chat text size** is for the conversation only and multiplies with it. Both are one factor in the environment, see `MyCrew/Zoom.swift`. So views use `zoomPadding`, `zoomFrame` and `zoomOffset`; SwiftUI's own `padding` and `frame` are only for lengths that were measured on screen. Alerts, menus, the camera and web pages keep the size iOS gives them.
+
+`TEST_RUNNER_ZOOM=150 xcodebuild test ...` runs the screen tests at another zoom.
+
 ## Test it
 
 You need no Kiro Crew for this. In one window:

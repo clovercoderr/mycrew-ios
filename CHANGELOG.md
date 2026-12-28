@@ -2,9 +2,14 @@
 
 ## Next
 
+## v0.1-build5 (2026-12-28)
+
 - MyCrew is open source.
 - Chats that a conductor or a bot opened for its workers are no longer in the list of sessions. What a worker waits for shows in the chat it belongs to, and you answer it there.
 - New app icon and logo.
+- On iPad, one button hides the sidebar, also in landscape. A swipe from the left edge or Cmd-Ctrl-S brings it back. A dot on the button says that somebody waits for you.
+- Pinch with two fingers to make the text of a chat larger or smaller.
+- App zoom in Settings, or Cmd with +, - and 0, makes everything larger or smaller.
 
 ## v0.1-build3 (2026-12-27)
 

@@ -18,25 +18,25 @@ struct ScannerView: View {
                     Text(Camera.exists ? "No camera access" : "This device has no camera").style(.stateTitle).accessibilityAddTraits(.isHeader)
                     Text(Camera.exists ? "Allow it in iOS Settings or paste the link." : "Paste the link instead.").style(.body)
                     if Camera.exists {
-                        Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(CrewButton(.main)).padding(.top, 12)
+                        Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(CrewButton(.main)).zoomPadding(.top, 12)
                     }
                 }
                 .multilineTextAlignment(.center)
-                .padding(32)
+                .zoomPadding(32)
             } else if access == .authorized {
                 Camera(found: found).ignoresSafeArea()
                 VStack(spacing: 20) {
                     RoundedRectangle(cornerRadius: Radius.scan).strokeBorder(Palette.scanFrame, lineWidth: 3)
-                        .frame(width: Size.scanFrame, height: Size.scanFrame)
+                        .zoomFrame(width: Size.scanFrame, height: Size.scanFrame)
                     Text(isWrong ? "This isn't a Kiro Crew code" : "Point the camera at the QR code").style(.bigButton)
-                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .zoomPadding(.horizontal, 16).zoomPadding(.vertical, 8)
                         .background(Palette.camera.opacity(0.6), in: .capsule)
                 }
             }
         }
         .foregroundStyle(Palette.onCamera)
-        .safeAreaInset(edge: .top, alignment: .leading) { FloatingButton("Close", "x") { connector.isScanning = false }.padding(12) }
-        .safeAreaInset(edge: .bottom) { PasteLink(connector: connector).padding(16) }
+        .safeAreaInset(edge: .top, alignment: .leading) { FloatingButton("Close", "x") { connector.isScanning = false }.zoomPadding(12) }
+        .safeAreaInset(edge: .bottom) { PasteLink(connector: connector).zoomPadding(16) }
         .environment(\.colorScheme, .dark)
         .environment(\.theme, themes.palette(.dark, highContrast: false))
         .task {

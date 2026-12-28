@@ -19,14 +19,14 @@ struct StepsView: View {
                         Text("Worked through \(steps.count) steps").style(.small)
                     }
                     .foregroundStyle(theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .zoomFrame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 }
                 .buttonStyle(IconButton(width: 0, height: 32))
                 .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
             }
             if isLive || isOpen { ForEach(steps) { StepRow(step: $0, state: state($0)) } }
         }
-        .padding(.vertical, isLive ? 2 : 4)
+        .zoomPadding(.vertical, isLive ? 2 : 4)
     }
 
     private func state(_ step: ChatMessage) -> StepRow.State {
@@ -77,20 +77,20 @@ private struct StepRow: View {
                 if state == .running { SpinningIcon(name: state.icon, size: 12).foregroundStyle(color) } else { Icon(state.icon, 12).foregroundStyle(color) }
                 Text(verbatim: step.text).style(.code).lineLimit(1).truncationMode(.tail).foregroundStyle(theme.muted)
             }
-            .frame(maxWidth: .infinity, minHeight: 32.7, alignment: .leading)
+            .zoomFrame(maxWidth: .infinity, minHeight: 32.7, alignment: .leading)
         }
         .buttonStyle(IconButton(width: 0, height: 32.7))
         .accessibilityLabel(Text("\(Text(state.word)) \(Text(verbatim: step.text))" as LocalizedStringKey))
         .accessibilityHint(Text(verbatim: step.purpose ?? ""))
         if state == .running, let start = step.date {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text("Running · \(ChatView.length(from: start, to: context.date))").style(.code).foregroundStyle(theme.muted).padding(.leading, 20)
+                Text("Running · \(ChatView.length(from: start, to: context.date))").style(.code).foregroundStyle(theme.muted).zoomPadding(.leading, 20)
             }
         }
         if isOpen {
             let parts = [step.input, step.output].compactMap { $0 }.filter { !$0.isEmpty }
             CodeBlock(name: step.purpose ?? step.text, code: parts.isEmpty ? step.text : parts.joined(separator: "\n\n"), limit: Size.outputLines)
-                .padding(.bottom, 8)
+                .zoomPadding(.bottom, 8)
         }
     }
 }
@@ -112,11 +112,11 @@ struct FileChangeView: View {
                     Icon(isOpen ? "chevron-up" : "chevron-down", 12)
                 }
                 .foregroundStyle(theme.muted)
-                .padding(.horizontal, 8)
-                .frame(minHeight: 26)
+                .zoomPadding(.horizontal, 8)
+                .zoomFrame(minHeight: 26)
                 .background(theme.bgElevated, in: .rect(cornerRadius: Radius.small))
                 .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }
-                .padding(.vertical, 9)
+                .zoomPadding(.vertical, 9)
                 .contentShape(.rect)
             }
             .buttonStyle(IconButton(width: 0))
@@ -124,7 +124,7 @@ struct FileChangeView: View {
             .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
             if isOpen { opened }
         }
-        .padding(.vertical, 3)
+        .zoomPadding(.vertical, 3)
         .sheet(isPresented: $showsAll) { SheetPage(title: change.name, copy: whole) { DiffLines(lines: change.lines) }.themed(theme) }
     }
 
@@ -146,12 +146,12 @@ struct FileChangeView: View {
                 Text(verbatim: change.name).style(.code).foregroundStyle(theme.text).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
                 counts
-                CopyButton(text: whole).padding(.trailing, -14)
+                CopyButton(text: whole).zoomPadding(.trailing, -14)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: Size.tap)
+            .zoomPadding(.horizontal, 14)
+            .zoomFrame(minHeight: Size.tap)
             .background(theme.bgAccent)
-            theme.border.frame(height: 1)
+            theme.border.zoomFrame(height: 1)
             DiffLines(lines: Array(change.lines.prefix(Size.codeLines)))
             if change.lines.count > Size.codeLines { Button("Show all") { showsAll = true }.buttonStyle(CrewButton(.text)) }
         }
@@ -171,13 +171,13 @@ private struct DiffLines: View {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     let color = line.kind == .added ? theme.diffAddText : line.kind == .removed ? theme.dangerText : theme.text
                     HStack(spacing: 10) {
-                        Text(verbatim: "\(line.number)").foregroundStyle(line.kind == .same ? theme.muted : color).frame(width: number, alignment: .trailing)
+                        Text(verbatim: "\(line.number)").foregroundStyle(line.kind == .same ? theme.muted : color).zoomFrame(width: number, alignment: .trailing)
                         Text(verbatim: line.kind == .added ? "+" : line.kind == .removed ? "-" : " ")
                         Text(verbatim: line.text.isEmpty ? " " : line.text).fixedSize()
                     }
                     .style(.code)
                     .foregroundStyle(color)
-                    .padding(.horizontal, 10)
+                    .zoomPadding(.horizontal, 10)
                     .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width }
                     .fixedSize(horizontal: false, vertical: true)
                     .background(line.kind == .added ? theme.diffAddBg : line.kind == .removed ? theme.diffDelBg : .clear)

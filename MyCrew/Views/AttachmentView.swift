@@ -21,16 +21,16 @@ struct AttachmentView: View {
         Button { if let url = file.url { openURL(url) } } label: {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit()
-                    .frame(maxWidth: image.size.width, maxHeight: Size.picture, alignment: .leading)
+                    .zoomFrame(maxWidth: image.size.width, maxHeight: Size.picture, alignment: .leading)
                     .clipShape(.rect(cornerRadius: Radius.message))
             } else {
                 HStack(spacing: 8) {
-                    if isLoading { ProgressView().controlSize(.small) } else { Image(systemName: hasFailed ? "exclamationmark.triangle" : file.kind == .picture ? "photo" : "doc").imageScale(.small) }
+                    if isLoading { ProgressView().controlSize(.small) } else { Image(systemName: hasFailed ? "exclamationmark.triangle" : file.kind == .picture ? "photo" : "doc").style(.small) }
                     Text(verbatim: name).style(.small).lineLimit(1).truncationMode(.middle)
                 }
                 .foregroundStyle(theme.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: Size.tap)
+                .zoomPadding(.horizontal, 12)
+                .zoomFrame(minHeight: Size.tap)
                 .background(theme.bgElevated, in: .rect(cornerRadius: Radius.small))
                 .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(theme.border) }
             }
