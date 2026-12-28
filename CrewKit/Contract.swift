@@ -16,6 +16,9 @@ public enum Contract {
     static let accessCookiePrefix = "mc_token"
     static let refreshCookiePrefix = "mc_refresh"
 
+    /// The list with every worker's chat in it, as the live connection sends it.
+    static let everyChat = ["crew": "all"]
+
     enum Route: String, CaseIterable, Sendable {
         case signIn = "GET /"
         case version = "GET /api/version"
@@ -91,6 +94,16 @@ public enum Contract {
         case lastTurn = "last_turn_ts"
         case lastActivity = "last_activity_ts"
         case lastMessage = "last_message"
+    }
+
+    /// Whose chat it is. The first two are only there when a conductor or a bot opened it.
+    // @source crew_mode.py dashboard/slack_session_list.py
+    enum Owner: String, CaseIterable {
+        case conductor = "crew_root"
+        case bot = "mate_root"
+        /// On a bot's own chat: its sessions stay in the person's list.
+        case listsWorkers = "bot_sessions_listed"
+        case isHidden = "slack_list_hidden"
     }
 
     // @source dashboard/chat_api/slot_detail.py

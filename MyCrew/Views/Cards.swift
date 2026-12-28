@@ -18,6 +18,8 @@ struct ApprovalCard: View {
     let request: ApprovalRequest
     let count: Int
     @ObservedObject var chat: ChatModel
+    /// Who asks, when it is not the chat on screen.
+    var worker: String?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var size
@@ -28,6 +30,7 @@ struct ApprovalCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top
+            if let worker { WorkerName(name: worker).padding(.top, 6) }
             VStack(alignment: .leading, spacing: 8) {
                 kind
                 // The whole command, always. If it does not fit, it scrolls and says so.
@@ -139,6 +142,7 @@ struct QuestionView: View {
     @ObservedObject var chat: ChatModel
     /// How tall the choices may get, so that the text field below stays above the keyboard.
     let room: CGFloat
+    var worker: String?
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var size
@@ -189,6 +193,7 @@ struct QuestionView: View {
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let worker { WorkerName(name: worker) }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if !question.header.isEmpty {
                     Text(verbatim: question.header).style(.badge).foregroundStyle(theme.badgeText).lineLimit(1)
@@ -250,6 +255,46 @@ struct QuestionView: View {
         if now.contains(label) { now.removeAll { $0 == label } } else { now.append(label) }
         // In the order they are offered, whatever the order of tapping.
         chosen[index] = question.options.map(\.label).filter(now.contains)
+    }
+}
+
+private struct WorkerName: View {
+    let name: String
+    @Environment(\.theme) private var theme
+    var body: some View { Text("From \(name)").style(.note).foregroundStyle(theme.mutedOnGlass).lineLimit(1) }
+}
+
+/// What a worker waits for, in the chat of its conductor or bot.
+struct WorkerCard: View {
+    let worker: ChatSummary
+    @ObservedObject var chat: ChatModel
+    let room: CGFloat
+    @EnvironmentObject private var app: AppModel
+
+    private var name: String { worker.title.isEmpty ? worker.agent : worker.title }
+
+    var body: some View {
+        Group {
+            if let request = chat.timeline.approvals.first {
+                ApprovalCard(request: request, count: chat.timeline.approvals.count, chat: chat, worker: name).id(request.id)
+            } else if let card = app.questions.first(where: { $0.chatID == worker.id }) {
+                QuestionView(card: card, chat: chat, room: room, worker: name).id(card.id)
+            } else if worker.needsMac || chat.loadFailed {
+                Notice(text: Text("\(name): Answer this one on your Mac"))
+            } else { Color.clear.frame(height: 0) }
+        }
+        .task { chat.reload() }
+    }
+}
+
+/// One line where a card or the text field would be.
+struct Notice: View {
+    let text: Text
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        text.style(.card).foregroundStyle(theme.text)
+            .padding(.horizontal, 16).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading).glass(.rect(cornerRadius: Radius.signIn))
     }
 }
 

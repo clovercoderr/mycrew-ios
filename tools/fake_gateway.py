@@ -44,6 +44,7 @@ class Chat:
         self.approval = self.question = None  # (id, future)
         self.at = now(minutes_ago)
         self.agent, self.unread = "", 0
+        self.marks = {}  # whose chat it is: crew_root, mate_root
 
     def row(self, role, content, cls="", **meta):
         meta.setdefault("mid", "m-" + secrets.token_hex(8))
@@ -63,7 +64,7 @@ class Chat:
             "key": self.key, "title": self.title, "agent": self.agent, "effective_agent": self.agent or "kirocrew", "unread_ts": self.unread, "running": self.running, "stopping": self.stopping,
             "pending_approval": bool(self.approval), "needs_input": bool(self.question), "needs_full_chat": False,
             "unread_failed": self.failed, "last_turn_ts": self.at, "last_activity_ts": self.at, "created": self.at,
-            "last_message": last, "options": self.options, "has_options": bool(self.options), "a_new_field": {"any": 1},
+            "last_message": last, "options": self.options, "has_options": bool(self.options), "a_new_field": {"any": 1}, **self.marks,
         }
 
     def detail(self, limit, before):
@@ -234,6 +235,23 @@ class World:
         for bot in self.bots:
             bot["chat"] = self.new_chat(bot["display_name"], 30, key="member-" + bot["name"]).key
 
+        self.seed_workers()
+
+    def seed_workers(self):
+        """A conductor with two workers, one worker whose conductor is closed, and a session a bot opened."""
+        boss = self.new_chat("Plan the party", 60 * 30)
+        boss.say("user", "Plan the party with your crew.")
+        boss.say("assistant", "Two workers are on it.")
+        self.chats["member-lena"].marks = {"mode": "member", "bot_sessions_listed": False}
+        for title, marks in (("Write the invitations", {"crew_root": boss.key}), ("Order the cake", {"crew_root": boss.key}),
+                             ("Left over worker", {"crew_root": "chat-closed"}), ("Shopping list for Lena", {"mate_root": "member-lena"})):
+            chat = self.new_chat(title, 60 * 28)
+            chat.agent, chat.marks = "worker", marks
+            chat.say("user", title)
+            chat.say("assistant", "I am on it.")
+            chat.at = now(60 * 28)
+        boss.agent, boss.marks, boss.at = "conductor", {"crew_mode_root": True}, now(60 * 30)
+
     def new_chat(self, title="", minutes_ago=0, key=None):
         key = key or f"chat-{len(self.chats) + 1}-{secrets.token_hex(3)}"
         chat = self.chats[key] = Chat(self, key, title, minutes_ago)
@@ -402,7 +420,9 @@ async def me(request):
 
 
 async def chats(request):
-    return web.json_response(request["world"].list())
+    rows = request["world"].list()
+    # As on the real server: without `crew=all` the workers are left out.
+    return web.json_response(rows if request.query.get("crew") == "all" else [r for r in rows if not r.get("crew_root")])
 
 
 async def create(request):
@@ -572,7 +592,7 @@ async def live(request):
 
 
 async def control(request):
-    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, set-version?to=, set-theme?color=&mode=,
+    """drop, down?seconds=, expire-door, expire-access, revoke, lose-send, lose-refresh, incompatible, set-version?to=, set-theme?color=&mode=, worker-asks?title=,
     allow, deny, age-access, state."""
     name, action = request.match_info["world"], request.match_info["action"]
     world = WORLDS.get(name)
@@ -594,6 +614,11 @@ async def control(request):
         world.flags[action.replace("-", "_")] = request.query.get("on", "1") == "1"
     if action == "set-version":
         world.flags["version"] = request.query["to"]
+    if action == "worker-asks":
+        # Not from the start, so the other tests see a list that waits for nothing.
+        for chat in world.chats.values():
+            if chat.title == request.query.get("title", "Order the cake"):
+                chat.start("please allow", {})
     if action == "set-theme":
         world.theme = dict(request.query)
     if action in ("allow", "deny"):

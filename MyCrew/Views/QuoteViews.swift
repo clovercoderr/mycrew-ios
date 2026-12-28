@@ -18,7 +18,7 @@ struct MessageActions: View {
     var body: some View {
         HStack(spacing: 0) {
             if !isOwn { time.padding(.trailing, 4) }
-            Button(action: quote) {
+            if chat.owner == nil { Button(action: quote) {
                 if isQuoted {
                     HStack(spacing: 6) {
                         Icon("check", 14).foregroundStyle(theme.ok)
@@ -30,7 +30,7 @@ struct MessageActions: View {
                 } else { Icon("quote", 16) }
             }
             .buttonStyle(IconButton(width: 36))
-            .accessibilityLabel(isQuoted ? "Quoted" : "Quote message")
+            .accessibilityLabel(isQuoted ? "Quoted" : "Quote message") }
             CopyButton(text: message.plainText, label: "Copy message", width: 36)
             if isOwn { time.padding(.leading, 2) }
         }

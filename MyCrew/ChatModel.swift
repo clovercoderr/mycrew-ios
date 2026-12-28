@@ -38,6 +38,8 @@ final class ChatModel: ObservableObject {
 
     let id: String
     var isNew: Bool { id == Self.new }
+    /// The chat this one takes its work from. Then the person only reads here.
+    var owner: String? { app.owner(of: id) }
     private unowned let app: AppModel
     private var gateway: Gateway { app.gateway }
 
@@ -220,6 +222,7 @@ final class ChatModel: ObservableObject {
     }
 
     private func deliver(_ message: ChatTimeline.Outgoing) {
+        guard owner == nil else { return }
         handled.formUnion(timeline.approvals.map(\.id))
         change { $0.add(message) }
         Task {

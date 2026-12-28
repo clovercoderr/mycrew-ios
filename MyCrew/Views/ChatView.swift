@@ -111,7 +111,7 @@ struct ChatView: View {
     }
 
     private var quotePart: (@MainActor (String) -> Void)? {
-        if bot != nil { return nil }
+        if bot != nil || chat.owner != nil { return nil }
         return { [chat] in chat.quote(part: $0) }
     }
 
@@ -139,7 +139,7 @@ struct ChatView: View {
 
     private var canRepeat: Bool {
         guard case .message(let last)? = chat.timeline.items.last else { return false }
-        return last.role == .error && !chat.timeline.isRunning && chat.timeline.outgoing.isEmpty && app.canAct
+        return last.role == .error && !chat.timeline.isRunning && chat.timeline.outgoing.isEmpty && chat.owner == nil && app.canAct
     }
 
     private func loadOlder() {
@@ -194,7 +194,7 @@ struct ChatView: View {
 
     @ViewBuilder private var options: some View {
         let options = offered
-        if !options.isEmpty, !chat.timeline.isRunning, chat.timeline.outgoing.isEmpty, app.canAct {
+        if !options.isEmpty, !chat.timeline.isRunning, chat.timeline.outgoing.isEmpty, chat.owner == nil, app.canAct {
             VStack(spacing: 6) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                     Button { chat.send(option: option) } label: {
@@ -220,11 +220,12 @@ struct ChatView: View {
                 ApprovalCard(request: approval, count: chat.timeline.approvals.count, chat: chat).id(approval.id).transition(appear)
             } else if let question {
                 QuestionView(card: question, chat: chat, room: max(96, height - 270)).id(question.id).transition(appear)
-            } else if summary?.needsMac == true {
-                Text("Answer this one on your Mac").style(.card).foregroundStyle(theme.text)
-                    .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: Size.tap, alignment: .leading).glass(.rect(cornerRadius: Radius.signIn))
-            }
-            if approval == nil { Composer(chat: chat, bot: bot, jump: jump).transition(.opacity) }
+            } else if let worker = app.waitingWorker(of: chat.id) {
+                WorkerCard(worker: worker, chat: app.chat(worker.id), room: max(96, height - 270)).id(worker.id).transition(appear)
+            } else if summary?.needsMac == true { Notice(text: Text("Answer this one on your Mac")) }
+            if let owner = chat.owner {
+                Notice(text: app.ownerName(owner).map { Text("This chat belongs to \($0)") } ?? Text("This chat belongs to a conductor that is closed")).accessibilityIdentifier("read-only")
+            } else if approval == nil { Composer(chat: chat, bot: bot, jump: jump).transition(.opacity) }
         }
         .padding(.horizontal, Size.chatEdge)
         .padding(.bottom, 4)

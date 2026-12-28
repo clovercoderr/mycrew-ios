@@ -96,7 +96,7 @@ public actor Gateway {
     }
 
     public func chats() async throws -> [ChatSummary] {
-        try Self.list(await call(.chats), "chats", ChatSummary.init)
+        try Self.list(await call(.chats, query: Contract.everyChat), "chats", ChatSummary.init)
     }
 
     public func bots() async throws -> [Bot] {

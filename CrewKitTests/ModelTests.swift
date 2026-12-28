@@ -78,6 +78,35 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(try state(#""running":false"#), .done)
     }
 
+    /// The person's list leaves out what conductors and bots opened, as the web page does.
+    func testWorkersStayOutOfTheList() throws {
+        func row(_ key: String, _ fields: String = #""running":false"#) throws -> ChatSummary { try XCTUnwrap(ChatSummary(json("{\"key\":\"\(key)\",\(fields)}"))) }
+        let rows = [
+            try row("plain"), try row("boss", #""crew_mode_root":true"#),
+            try row("w1", #""crew_root":"boss""#), try row("w2", #""crew_root":"boss","pending_approval":true"#),
+            try row("left", #""crew_root":"closed""#), try row("child", #""created_by":"plain""#),
+            try row("member-a", #""bot_sessions_listed":false"#), try row("a1", #""mate_root":"member-a","needs_input":true"#),
+            try row("member-b", #""bot_sessions_listed":true"#), try row("b1", #""mate_root":"member-b""#),
+            try row("gone", #""mate_root":"member-closed""#),
+            try row("slack", #""slack_list_hidden":true"#), try row("slack2", #""slack_list_hidden":true,"needs_input":true"#),
+        ]
+        let shown = rows.sessions(botChats: ["member-a", "member-b"])
+        XCTAssertEqual(shown.map(\.id), ["plain", "boss", "left", "child", "b1", "gone", "slack2"])
+        XCTAssertEqual(shown.first { $0.id == "boss" }?.needsApproval, true, "the conductor's row says what its worker waits for")
+        XCTAssertEqual(shown.first { $0.id == "plain" }?.state, .done)
+        XCTAssertTrue(rows.sessions(botChats: [], open: "slack").contains { $0.id == "slack" })
+        XCTAssertEqual(rows.withWorkers(rows[6]).state, .waiting, "a bot's row too")
+        XCTAssertEqual(rows.workers(of: "boss").map(\.id), ["w1", "w2"])
+        XCTAssertNil(rows[5].owner, "a chat opened by an ordinary one stays an ordinary one")
+    }
+
+    func testAListKeptByAnOlderVersionCanStillBeRead() throws {
+        let row = try XCTUnwrap(ChatSummary(json(#"{"key":"c","title":"T","crew_root":"b"}"#)))
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
+        for field in ["conductor", "bot", "listsWorkers", "isHidden"] { old[field] = nil }
+        XCTAssertEqual(try JSONDecoder().decode(ChatSummary.self, from: JSONSerialization.data(withJSONObject: old)).title, "T")
+    }
+
     func testEventsNeverFail() {
         for text in ["", "null", "[]", "{}", #"{"type":"slots","data":7}"#, #"{"type":"chat_chunk"}"#, #"{"type":"later","data":{"slot":"c"}}"#] {
             guard case .unknown = LiveEvent(json(text)) else { return XCTFail(text) }

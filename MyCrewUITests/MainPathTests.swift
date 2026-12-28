@@ -285,6 +285,36 @@ final class MainPathTests: XCTestCase {
         XCTAssertTrue(app.buttons["Scan QR code"].waitForExistence(timeout: 30))
     }
 
+    /// What a conductor's workers do is shown and answered in the conductor's chat, not in a list of their own.
+    func testWorkersBelongToTheirConductor() async throws {
+        connect()
+        see("Plan the party")
+        for worker in ["Write the invitations", "Order the cake", "Shopping list for Lena"] { XCTAssertFalse(text(worker).exists, worker) }
+        try await control("worker-asks")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Plan the party' AND label CONTAINS 'Needs approval'")).firstMatch.waitForExistence(timeout: 30))
+        shot("workers-list")
+        tap(text("Plan the party"))
+        see("Waiting for approval")
+        see("From Order the cake")
+        XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.exists, "the conductor can still be written to")
+        shot("worker-approval")
+        tap(app.buttons["Allow once"])
+        XCTAssertTrue(text("From Order the cake").waitForNonExistence(timeout: 30))
+        try await control("worker-asks?title=Write%20the%20invitations")
+        see("From Write the invitations")
+        tap(app.buttons["Reject"])
+        XCTAssertTrue(text("From Write the invitations").waitForNonExistence(timeout: 30))
+
+        // Its conductor is closed, so nothing else shows it. It can be read.
+        openLists()
+        tap(text("Left over worker"))
+        see("This chat belongs to a conductor that is closed")
+        see("I am on it.")
+        XCTAssertFalse(app.descendants(matching: .any)["composer"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Quote message"].exists)
+        shot("worker-read-only")
+    }
+
     func testThemes() async throws {
         connect()
         tap(app.buttons["Settings"])

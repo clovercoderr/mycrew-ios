@@ -69,6 +69,17 @@
         }
       }
     },
+    "%@: Answer this one on your Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Das geht nur am Mac"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -901,6 +912,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für alle, die schon eine eigene Domain haben."
+          }
+        }
+      }
+    },
+    "From %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von %@"
           }
         }
       }
@@ -2430,6 +2452,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denkt nach…"
+          }
+        }
+      }
+    },
+    "This chat belongs to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Chat gehört zu %@"
+          }
+        }
+      }
+    },
+    "This chat belongs to a conductor that is closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Chat gehört zu einem Dirigenten, der geschlossen ist"
           }
         }
       }

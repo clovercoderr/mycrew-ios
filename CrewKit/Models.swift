@@ -22,9 +22,14 @@ public struct ChatSummary: Identifiable, Codable, Sendable, Hashable {
     public var options: [String]
     /// The folder on the Mac it works in. Short file names in replies start there.
     public var project: String?
+    /// The conductor's chat, or the bot's, that opened this one and shows what it does.
+    /// These four are optional so that a list kept by an older version can still be read.
+    public var conductor: String?, bot: String?
+    var listsWorkers: Bool?, isHidden: Bool?
 
     init?(_ json: JSON) {
         typealias Field = Contract.Chat
+        typealias Owner = Contract.Owner
         guard let key = json[Field.key].text else { return nil }
         id = key
         title = json[Field.title].text ?? ""
@@ -40,7 +45,11 @@ public struct ChatSummary: Identifiable, Codable, Sendable, Hashable {
         unread = json[Field.unread].date
         project = json[Field.project].text
         options = (json[Field.options].array ?? []).compactMap { $0.text ?? $0[Contract.Question.label].text }
+        (conductor, bot) = (json[Owner.conductor].text, json[Owner.bot].text)
+        (listsWorkers, isHidden) = (json[Owner.listsWorkers].flag, json[Owner.isHidden].flag)
     }
+
+    public var owner: String? { conductor ?? bot }
 
     /// The lasting chat of a bot. It belongs to the bot, not to the list of sessions.
     public var isBotChat: Bool { id.hasPrefix("member-") }

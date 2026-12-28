@@ -64,12 +64,17 @@ final class AppModel: ObservableObject {
 
     // MARK: Lists
 
-    /// Bots have their own list, so their chats stay out of this one.
-    var sessions: [ChatSummary] {
-        let botChats = Set(bots.compactMap(\.chatID))
-        return chats.filter { !$0.isBotChat && !botChats.contains($0.id) }
+    /// Bots have their own list, and a worker's chat belongs to its conductor or bot.
+    var sessions: [ChatSummary] { chats.sessions(botChats: Set(bots.compactMap(\.chatID)), open: openChat) }
+    func summary(_ chat: String?) -> ChatSummary? { chat.flatMap { id in chats.first { $0.id == id } }.map(chats.withWorkers) }
+    func owner(of chat: String) -> String? { chats.first { $0.id == chat }?.owner }
+    /// The next worker of this chat that needs the person.
+    func waitingWorker(of chat: String) -> ChatSummary? { chats.workers(of: chat).first { $0.state == .waiting } }
+    /// The name of a chat or bot that other chats belong to; nil when it is closed.
+    func ownerName(_ chat: String) -> String? {
+        if let bot = bots.first(where: { $0.chatID == chat }) { return bot.name }
+        return chats.first { $0.id == chat }.map { $0.title.isEmpty ? String(localized: "New session") : $0.title }
     }
-    func summary(_ chat: String?) -> ChatSummary? { chat.flatMap { id in chats.first { $0.id == id } } }
     var sessionsWait: Bool { sessions.contains { $0.state == .waiting } }
     var botsWait: Bool { bots.contains { summary($0.chatID)?.state == .waiting } }
     var canAct: Bool { trouble == nil && isConnected }
